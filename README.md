@@ -11,7 +11,9 @@ Run `pnpm install` and `pnpm build`, then double-click the generated `dist/index
 Click **Play** or press Space. The bunny bounces on its own; land on higher platforms to keep climbing. Hold ← / → or A / D to move, and release to brake. With touch or a mouse, hold the left or right half of the screen, and slide to the other side to change direction.
 
 - Land on a red mushroom cap to jump higher. Winged platforms move, and cracked platforms hold for only one landing.
-- Land on the center of higher platforms in a row to build a combo. Every 8 carrots collected in a run trigger a dash.
+- Aim for the gold landing mark. Every 3 consecutive center landings on new, higher islands earn 1 extra carrot. Bonus carrots count toward outfits and the dash you get every 8 carrots in a run.
+- The flag and dashed line mark your best height before the run. Beat it to trigger a confetti burst.
+- On narrow screens, smaller side islands offer a second way up. Release the controls to brake or change direction in midair.
 - The scenery changes every 150 meters. Your best height, total carrots, outfits and sound setting are saved in the current browser. Different browsers, URLs and the offline file may each keep separate saves.
 - Click the pause button or press P or Esc to pause. The game also pauses when you switch tabs. On the results screen, press Space to play again.
 

@@ -5,6 +5,9 @@ export const HEIGHT = 840
 export const GRAVITY = 1640
 export const LEAP = 855
 export const SPEED = 425
+export const ACCELERATION = 3470
+export const BRAKING = 6800
+export const COMBO_STEP = 3
 export const REGION = 150
 export const ZONES = ['valley', 'sakura', 'aurora'] as const
 export const CHARGE = 8
@@ -24,7 +27,7 @@ export type Ledge = {
   variant: number
   main: boolean
 }
-export type Action = 'bounce' | 'spring' | 'break' | 'boost' | 'carrot' | 'fall' | 'zone'
+export type Action = 'bounce' | 'spring' | 'break' | 'boost' | 'carrot' | 'bonus' | 'fall' | 'zone' | 'record'
 export type Emit = (action: Action, x: number, y: number) => void
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 
@@ -49,6 +52,9 @@ export class Run {
   private readonly emit: Emit
   private row = 0
   private top: Ledge
+  private previous?: Ledge
+  private lastFork = 0
+  readonly previousBest: number
   private side = 1
   platforms: Ledge[]
   time = 0
@@ -63,6 +69,8 @@ export class Run {
   lastLand = 0
   private highestLanding = 0
   streak = 0
+  bestStreak = 0
+  bonusCarrots = 0
   boost = false
   spring = false
   over = false
@@ -74,7 +82,8 @@ export class Run {
     return Math.floor(this.score / REGION) % ZONES.length
   }
 
-  constructor(width: number, emit: Emit = () => {}, random = Math.random) {
+  constructor(width: number, emit: Emit = () => {}, random = Math.random, previousBest = 0) {
+    this.previousBest = previousBest
     this.width = width
     this.random = random
     this.emit = emit
@@ -108,32 +117,74 @@ export class Run {
       p.variant = n % 3
       p.carrot = kind !== 'spring' && (n <= 3 || r() < 0.74)
       p.range = range
-      this.platforms.push(p)
+      // Wait for the next main landing before choosing a branch.
+      if (this.previous) this.fork(this.previous, this.top, p, difficulty, narrow)
+      this.previous = this.top
       this.top = p
-
-      // Forks give a second line of ascent without filling the entire sky.
-      const ax = x - Math.sign(x || this.side) * (295 + r() * 85)
-      if (n > 1 && Math.abs(ax) < edge && r() < 0.78 - 0.32 * difficulty) {
-        const extra = makeLedge(
-          ax,
-          y + (r() - 0.5) * 64,
-          w * 0.85,
-          n > 4 && r() < 0.34 ? 'brittle' : n > 3 && r() < 0.25 ? 'spring' : 'grass',
-          r() * 6.28,
-          false,
-        )
-        extra.variant = Math.floor(r() * 3)
-        extra.carrot = extra.kind !== 'spring' && r() < 0.45
-        this.platforms.push(extra)
-      }
+      this.platforms.push(p)
     }
+  }
+
+  private fork(from: Ledge, main: Ledge, to: Ledge, difficulty: number, narrow: number) {
+    const row = this.row - 1
+    if (row < 2 || (narrow > 0.5 && this.lastFork === row - 1)) return
+    const r = this.random
+    const w = main.w * (0.85 - 0.16 * narrow)
+    const edge = (Math.min(1050, this.width) - w) / 2 - 10
+    const y = main.y - (8 + 14 * r())
+
+    // Reserve enough time to accelerate, brake, and land even when a moving
+    // island is at its farthest position. A normal jump must work both ways.
+    const reach = (dy: number) => {
+      const v = LEAP - (GRAVITY * STEP) / 2
+      const flight = (v + Math.sqrt(v * v - 2 * GRAVITY * dy)) / GRAVITY
+      return SPEED * (flight - SPEED / (2 * ACCELERATION) - SPEED / (2 * BRAKING) - 2 * STEP)
+    }
+    const entry = reach(y - from.y) - from.range
+    const exit = reach(to.y - y) - to.range
+    const low = Math.max(-edge, from.base - entry, to.base - exit)
+    const high = Math.min(edge, from.base + entry, to.base + exit)
+    const gap = (main.w + w) / 2 + main.range + 32
+    const side = main.base - low > high - main.base ? -1 : 1
+    const room = side < 0 ? main.base - low : high - main.base
+    if (low > high || room < gap) return
+    // Guarantee early route choices on narrow screens without stacking
+    // recovery islands on consecutive rows.
+    if (this.lastFork && row - this.lastFork < 4 && r() > 0.78 - 0.32 * difficulty) return
+    const spacing = Math.min(room, gap + (1 - 0.67 * narrow) * (110 + r() * 90))
+    const x = clamp(main.base + side * spacing, low, high)
+    const kind =
+      row > 4 && r() < 0.24 ? 'brittle' : row > 3 && main.kind !== 'spring' && r() < 0.21 ? 'spring' : 'grass'
+    const extra = makeLedge(x, y, w, kind, r() * 6.28, false)
+    extra.variant = (main.variant + 1) % 3
+    extra.carrot = kind !== 'spring' && (!main.carrot || r() < 0.42)
+    this.platforms.push(extra)
+    this.lastFork = row
+  }
+
+  private collect(action: 'carrot' | 'bonus', x: number, y: number) {
+    this.carrots++
+    if (action === 'bonus') this.bonusCarrots++
+    this.emit(action, x, y)
+    if (this.carrots % CHARGE === 0) {
+      this.boost = true
+      this.spring = false
+      this.vy = 1430
+      this.emit('boost', this.x, this.y)
+    }
+  }
+
+  isPerfectLanding(p: Ledge) {
+    return p.y > this.highestLanding && Math.abs(this.x - p.x) <= p.w * 0.2
   }
 
   step(direction: number) {
     if (this.over) return
     this.time += STEP
     const target = clamp(direction, -1, 1) * SPEED
-    const change = (direction ? 3470 : 4840) * STEP
+    // Releasing and reversing should arrest sideways drift immediately.
+    const slowing = !direction || this.vx * target < 0
+    const change = (slowing ? BRAKING : ACCELERATION) * STEP
     this.vx += clamp(target - this.vx, -change, change)
     if (direction) this.face = Math.sign(direction)
     this.x += this.vx * STEP
@@ -153,14 +204,7 @@ export class Run {
       const dx = Math.abs(this.x - p.x)
       if (p.carrot && Math.hypot(dx, this.y + 31 - (p.y + 52)) < (this.boost ? 112 : 42)) {
         p.carrot = false
-        this.carrots++
-        this.emit('carrot', p.x, p.y + 52)
-        if (this.carrots % CHARGE === 0) {
-          this.boost = true
-          this.spring = false
-          this.vy = 1430
-          this.emit('boost', this.x, this.y)
-        }
+        this.collect('carrot', p.x, p.y + 52)
       }
       // The cap has its own landing surface above the grass.
       const surface = p.y + (p.kind === 'spring' && dx < 35 && before >= p.y + 29 ? 29 : 0)
@@ -178,19 +222,25 @@ export class Run {
       const distance = Math.abs(this.x - p.x)
       this.spring = p.kind === 'spring' && distance < 35 && before >= p.y + 29
       this.y = p.y + (this.spring ? 29 : 0)
-      const perfect = p.y > this.highestLanding && distance <= p.w * 0.2
+      const perfect = this.isPerfectLanding(p)
       this.streak = perfect ? this.streak + 1 : 0
+      this.bestStreak = Math.max(this.streak, this.bestStreak)
       this.highestLanding = Math.max(this.highestLanding, p.y)
       this.vy = this.spring ? 1240 : LEAP
       p.hit = this.lastLand = this.time
       this.jumps++
       if (p.kind === 'brittle') p.broken = true
       this.emit(this.spring ? 'spring' : p.broken ? 'break' : 'bounce', this.x, this.y)
+      if (perfect && this.streak % COMBO_STEP === 0) this.collect('bonus', this.x, this.y)
     }
     if (this.vy <= 0) this.boost = this.spring = false
+    const oldScore = this.score
     const zone = this.zone
     this.peak = Math.max(this.peak, this.y)
     if (zone !== this.zone) this.emit('zone', this.x, this.y)
+    if (this.previousBest > 0 && oldScore <= this.previousBest && this.score > this.previousBest) {
+      this.emit('record', this.x, this.y)
+    }
     const goal = this.peak - HEIGHT * 0.565
     this.bottom += Math.max(0, goal - this.bottom) * 0.118
     while (this.platforms[0].y < this.bottom - 120) this.platforms.shift()

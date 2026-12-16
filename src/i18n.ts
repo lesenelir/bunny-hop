@@ -37,7 +37,13 @@ const zh = {
   mushroom: '踩蘑菇，跳更高',
   platforms: '带翅膀的平台会移动，有裂纹的平台只能踩一次。',
   collect: '收集胡萝卜',
-  carrotHelp: (count: number) => '单局每收集 ' + count + ' 根就会向上冲刺。累计收集还能解锁新装扮！',
+  carrotHelp: (count: number, combo: number) =>
+    '连续 ' +
+    combo +
+    ' 次踩中更高平台的中心，奖励 1 根胡萝卜。每集齐 ' +
+    count +
+    ' 根就能冲刺，还能解锁装扮！',
+  bestCombo: '最高连击',
   gotIt: '知道啦',
   wardrobe: '兔兔装扮',
   total: '累计收集',
@@ -91,7 +97,13 @@ const en: typeof zh = {
   mushroom: 'Bounce on mushrooms',
   platforms: 'Mushrooms launch you higher. Winged islands move. Cracked ones break after one jump.',
   collect: 'Collect carrots',
-  carrotHelp: (n) => 'Dash up every ' + n + ' carrots in a run. Keep collecting to unlock outfits!',
+  carrotHelp: (n, combo) =>
+    'Land in the center of ' +
+    combo +
+    ' higher islands in a row for a bonus carrot. Every ' +
+    n +
+    ' carrots give you a dash!',
+  bestCombo: 'Best combo',
   gotIt: 'Got it',
   wardrobe: 'Bunny outfits',
   total: 'Total carrots',
@@ -146,8 +158,13 @@ const ja: typeof zh = {
   mushroom: 'キノコで大ジャンプ',
   platforms: '羽のある島は動きます。ひびの入った島に乗れるのは一度だけ！',
   collect: 'にんじんを集めよう',
-  carrotHelp: (n) =>
-    '1回のプレイで' + n + '本集めるたびに上へダッシュ！ 集めた合計本数で新しい衣装が手に入ります。',
+  carrotHelp: (n, combo) =>
+    'より高い島の中央に' +
+    combo +
+    '回連続で着地すると、にんじんを1本プレゼント！ ' +
+    n +
+    '本ごとにダッシュ！',
+  bestCombo: '最高コンボ',
   gotIt: 'わかった！',
   wardrobe: '着せ替え',
   total: '集めたにんじん',

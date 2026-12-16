@@ -1,5 +1,5 @@
 import { defaultLanguage, languages, isLanguage, messages, type Language } from './i18n'
-import { CHARGE, HEIGHT, Run, STEP, ZONES, type Action } from './game'
+import { CHARGE, COMBO_STEP, HEIGHT, Run, STEP, ZONES, type Action } from './game'
 import { Effects } from './audio'
 import { ready, Scene } from './scene'
 import { outfits, rabbit } from './rabbit'
@@ -46,7 +46,6 @@ function persist() {
 type Mode = 'home' | 'play' | 'pause' | 'end' | 'wardrobe' | 'guide'
 let mode: Mode = 'home'
 let run: Run | null = null
-let bestAtStart = 0
 let startStock = 0
 let endAt = 0
 let elapsed = 0
@@ -125,11 +124,16 @@ function updateScreen(next: Mode) {
 function start() {
   sound.unlock()
   sound.play('bounce')
-  bestAtStart = data.best
   startStock = data.carrots
   scene.reset()
-  run = new Run(Math.max(372, Math.min(1840, (scene.w * HEIGHT) / scene.h)), handleAction)
+  run = new Run(
+    Math.max(372, Math.min(1840, (scene.w * HEIGHT) / scene.h)),
+    handleAction,
+    Math.random,
+    data.best,
+  )
   text('score', 0)
+  cancelAnimationFrame(notice)
   find('message').classList.remove('show')
   updateScreen('play')
 }
@@ -137,7 +141,7 @@ function handleAction(action: Action, x: number, y: number) {
   if (!run) return
   sound.play(action)
   scene.fx(action, x, y, run.streak)
-  if (action === 'carrot') {
+  if (action === 'carrot' || action === 'bonus') {
     data.carrots++
     if (outfits.some((o) => o.cost === data.carrots)) data.newOutfit = true
     persist()
@@ -146,6 +150,11 @@ function handleAction(action: Action, x: number, y: number) {
     count.animate([{ scale: 1 }, { scale: 1.5, offset: 0.3, color: '#ec6217' }, { scale: 1 }], {
       duration: 320,
     })
+  } else if (action === 'record') {
+    data.best = run.score
+    text('best', data.best)
+    persist()
+    say(t.record)
   } else if (action === 'zone') say(t.zones[ZONES[run.zone]])
   else if (action === 'boost') say(t.dash)
   else if (action === 'fall') {
@@ -162,14 +171,21 @@ function results(ended: boolean) {
 }
 function renderSummary(ended: boolean) {
   if (!run) return
-  const record = ended && run.score > bestAtStart
+  const record = ended && run.score > run.previousBest
   text('title', !ended ? t.paused : record ? t.record : t.gameOver)
   text('final-score', run.score)
   text('final-best', data.best + ' m')
   text('collected', '+' + run.carrots)
-  const newItem = outfits.find((o) => o.cost > startStock && o.cost <= data.carrots)
-  find('unlock').hidden = !newItem
-  if (newItem) text('unlock', t.unlocked(t.outfitNames[newItem.name]))
+  find('combo-stats').hidden = run.bestStreak < 2
+  text('best-combo', t.bestCombo + ' × ' + run.bestStreak)
+  find('bonus-total').hidden = !run.bonusCarrots
+  text('bonus-count', '+' + run.bonusCarrots)
+  const unlocked = outfits.filter((o) => o.cost > startStock && o.cost <= data.carrots)
+  find('unlock').hidden = unlocked.length === 0
+  if (unlocked.length) {
+    const names = unlocked.map((item) => t.outfitNames[item.name]).join(data.language === 'en' ? ', ' : '、')
+    text('unlock', t.unlocked(names))
+  }
   const portrait = find<HTMLCanvasElement>('portrait').getContext('2d')!
   portrait.clearRect(0, 0, 360, 260)
   rabbit(portrait, 186, 285, 261, 0.4, data.outfit, 0, 1, 0, 0, record)
@@ -267,7 +283,7 @@ function applyLanguage() {
     const label = t[el.dataset.i18n as keyof typeof t]
     if (typeof label === 'string') el.textContent = label
   }
-  text('carrot-help', t.carrotHelp(CHARGE))
+  text('carrot-help', t.carrotHelp(CHARGE, COMBO_STEP))
   find('game').setAttribute('aria-label', t.pageTitle)
   screen.setAttribute('aria-label', t.scene)
   find('pet').setAttribute('aria-label', t.pet)
@@ -360,7 +376,10 @@ window.addEventListener('keyup', (e) => {
   if (held.delete(e.code)) updateMotion()
 })
 function steer(e: PointerEvent) {
-  controls.set(e.pointerId, e.clientX < scene.w / 2 ? -1 : 1)
+  // Small finger movements at the midline should not flip the direction.
+  const dx = e.clientX - scene.w / 2
+  if (controls.has(e.pointerId) && Math.abs(dx) < Math.min(10, scene.w * 0.025)) return
+  controls.set(e.pointerId, dx < 0 ? -1 : 1)
   updateMotion()
 }
 screen.addEventListener('pointerdown', (e) => {

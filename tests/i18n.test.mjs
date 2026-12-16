@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { defaultLanguage, languages, messages, isLanguage } from '../src/i18n.ts'
-import { CHARGE, ZONES } from '../src/game.ts'
+import { CHARGE, COMBO_STEP, ZONES } from '../src/game.ts'
 
 test('only supported language choices are restored', () => {
   assert.equal(defaultLanguage, 'zh-CN')
@@ -21,7 +21,9 @@ test('every menu label, zone and outfit is translated', () => {
     for (const key of labels) assert.ok(typeof t[key] === 'string' && t[key].trim(), language + ' ' + key)
     for (const zone of ZONES) assert.ok(t.zones[zone])
     assert.equal(Object.keys(t.outfitNames).length, 6)
-    assert.ok(t.carrotHelp(CHARGE).includes(String(CHARGE)))
+    const help = t.carrotHelp(CHARGE, COMBO_STEP)
+    assert.ok(help.includes(String(CHARGE)) && help.includes(String(COMBO_STEP)))
+    assert.ok(t.bestCombo)
     for (const name of Object.values(t.outfitNames)) {
       assert.ok(t.cost(name, 4).includes(name))
       assert.ok(t.unlocked(name).includes(name))

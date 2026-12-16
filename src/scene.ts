@@ -252,13 +252,117 @@ function menuScene(c: Pen, w: number, h: number, t: number, outfit: number, joy:
   }
 }
 
+// Pick a corner once so the record marker stays still even when islands move.
+type Flag = { side: number; up: number }
+function flagPlacement(run: Run, left: number, right: number): Flag {
+  let best = { side: 1, up: 1 }
+  let leastOverlap = Infinity
+  const width = 53 + String(run.previousBest).length * 13 + 26
+  for (const up of [1, -1]) {
+    const y = run.previousBest * 10 + up * 28
+    for (const side of [1, -1]) {
+      const x = side > 0 ? left + 15 + width / 2 : right - 15 - width / 2
+      let overlap = 0
+      for (const p of run.platforms) {
+        const dx = Math.abs(p.base - x) - p.range - width / 2
+        const dy = y - p.y
+        // Prioritize keeping the landing surface clear, then the collectibles.
+        overlap += Math.max(0, p.w / 2 - dx) * Math.max(0, 46 - Math.abs(dy + 10))
+        if (p.carrot || p.kind === 'spring') {
+          const top = p.carrot ? 52 : 19
+          overlap += Math.max(0, 23 - dx) * Math.max(0, 45 - Math.abs(dy - top))
+        }
+      }
+      if (overlap < leastOverlap) {
+        best = { side, up }
+        leastOverlap = overlap
+      }
+    }
+  }
+  return best
+}
+
+function recordLine(c: Pen, left: number, right: number, y: number, age: number, opacity: number) {
+  c.save()
+  c.translate(0, y)
+  c.globalAlpha = opacity
+  c.setLineDash([10, 9])
+  c.lineCap = 'round'
+  c.beginPath()
+  c.moveTo(left, 0)
+  c.lineTo(right, 0)
+  c.strokeStyle = '#8a461d9c'
+  c.lineWidth = 5
+  c.stroke()
+  c.strokeStyle = age >= 0 ? '#fff582' : '#fffcef'
+  c.lineWidth = 2.8
+  c.stroke()
+  c.restore()
+}
+
+function recordFlag(c: Pen, x: number, best: number, { side, up }: Flag, opacity: number) {
+  c.save()
+  c.translate(x + side * 17, -best * 10)
+  c.globalAlpha = opacity
+  const { path, grad, oval } = brush(c)
+  c.save()
+  c.scale(side, up)
+  path('M0 1V-46', '', 7)
+  path('M0 0V-44', '', 3, '#ffdc6f')
+  oval(0, -47, 4.6, 4.6, '#ffdc41', 2.4)
+  path(
+    'M2 -42 Q17 -47 29 -41 L43 -40 L34 -29 L43 -16 Q33 -14 23 -18 Q13 -21 2 -16Z',
+    grad(-46, -16, '#ff9872', '#ff4b32', '#d52426'),
+    2.8,
+  )
+  path(
+    'M17 -40 L20 -34 L27 -33 L22 -28 L23 -21 L17 -24 L11 -21 L12 -28 L7 -33 L14 -34Z',
+    '#fff16c',
+    1.2,
+    '#b74313',
+  )
+  c.restore()
+  c.font = '900 21px ui-rounded, system-ui, sans-serif'
+  c.textAlign = side > 0 ? 'left' : 'right'
+  c.lineWidth = 5
+  c.strokeStyle = '#64351b'
+  c.fillStyle = '#fff9da'
+  const label = best + ' m'
+  c.textBaseline = 'middle'
+  c.strokeText(label, side * 50, -up * 29)
+  c.fillText(label, side * 50, -up * 29)
+  c.restore()
+}
+
+function confetti(c: Pen, w: number, h: number, age: number) {
+  if (reduced || age < 0 || age > 1.6) return
+  const colors = ['#ff6767', '#ffdc3d', '#fffced', '#6df2ac', '#ff98d8']
+  const unit = Math.min(h, w * 1.35)
+  for (const [i, v] of field.entries()) {
+    const t = age - v.k * 0.22
+    if (t < 0) continue
+    const dir = i % 2 ? 1 : -1
+    const x = (dir > 0 ? 0 : w) + dir * unit * t * (0.15 + v.x * 0.64)
+    const y = h * 0.58 + unit * t * (0.88 * t - 0.6 - v.y * 0.83)
+    c.save()
+    c.globalAlpha = clamp((1.6 - age) * 2.4, 0, 1)
+    c.translate(x, y)
+    c.rotate(v.a + t * 7)
+    c.fillStyle = colors[i % colors.length]
+    c.fillRect(-4, -6, 8, 12 * cos(v.a + t * 11))
+    c.restore()
+  }
+}
+
 export class Scene {
   private c: Pen
   private parts: Particle[] = []
   private clock = 0
   private joy = 0
   private shake = 0
-  private combo?: { x: number; y: number; count: number; start: number }
+  private combo?: { x: number; y: number; count: number; start: number; bonus: boolean }
+  private recordTime?: number
+  private flag?: Flag
   w = 0
   h = 0
   constructor(canvas: HTMLCanvasElement) {
@@ -281,20 +385,34 @@ export class Scene {
     this.parts = []
     this.shake = 0
     this.combo = undefined
+    this.recordTime = undefined
+    this.flag = undefined
   }
   fx(event: Action, x: number, y: number, streak: number) {
     const r = Math.random
     if (event === 'fall' || event === 'zone') return
-    if (streak > 1 && event !== 'carrot' && event !== 'boost') {
-      this.combo = { x, y, count: streak, start: this.clock }
+    if (event === 'record') {
+      this.recordTime = this.clock
+      return
     }
+    if (streak > 1 && (event === 'bounce' || event === 'spring' || event === 'break')) {
+      this.combo = { x, y, count: streak, start: this.clock, bonus: false }
+    }
+    if (event === 'bonus' && this.combo) this.combo.bonus = true
     const burst = event === 'boost' || event === 'spring'
     if (burst && !reduced) this.shake = 5
-    const n = burst ? 24 : event === 'carrot' ? 12 : 9
+    const reward = event === 'bonus'
+    const n = reduced ? 3 : burst ? 24 : reward ? 18 : event === 'carrot' ? 12 : 9
     for (let i = 0; i < n; i++) {
       const side = i % 2 ? 1 : -1
       const type =
-        event === 'break' ? 'shard' : event === 'carrot' || burst ? 'star' : i % 3 === 0 ? 'leaf' : 'dust'
+        event === 'break'
+          ? 'shard'
+          : event === 'carrot' || burst || reward
+            ? 'star'
+            : i % 3 === 0
+              ? 'leaf'
+              : 'dust'
       this.parts.push({
         x,
         y,
@@ -302,7 +420,7 @@ export class Scene {
         vy: burst || event === 'carrot' ? r() * 540 - 270 : r() * 155,
         life: 0.28 + r() * 0.32,
         age: 0,
-        size: (r() * 6 + 4) * (burst ? 1.65 : 1),
+        size: (r() * 6 + 4) * (burst || reward ? 1.65 : 1),
         type,
         color:
           type === 'shard'
@@ -327,6 +445,8 @@ export class Scene {
       menuScene(c, w, h, reduced ? 0.58 : t, outfit, this.joy)
       return
     }
+    const ageOfRecord = this.recordTime === undefined ? -1 : this.clock - this.recordTime
+    confetti(c, w, h, ageOfRecord)
     const scale = h / HEIGHT
     // Keep the jump arc at a consistent visual height after a rotation.
     const pan = Math.max(0, (run.width - w / scale) / 2)
@@ -353,6 +473,18 @@ export class Scene {
       }
       c.restore()
     }
+    const left = -sx / scale
+    const right = (w - sx) / scale
+    const lineY = -run.previousBest * 10
+    const fromTop = HEIGHT + run.bottom + lineY
+    const opacity =
+      run.previousBest && fromTop < HEIGHT + 55
+        ? clamp((fromTop - 40) / 110, 0, 1) * clamp((1.2 - ageOfRecord) * 1.4, 0, 1)
+        : 0
+    if (opacity > 0) {
+      this.flag ??= flagPlacement(run, left, right)
+      recordLine(c, left, right, lineY, ageOfRecord, opacity)
+    }
     for (const p of run.platforms) {
       const screenY = (run.bottom + HEIGHT - p.y) / HEIGHT
       if (screenY < -0.05 || screenY > 1.12) continue
@@ -363,8 +495,16 @@ export class Scene {
       if (d > 0 && d < 155 && !p.broken && Math.abs(p.x - x) < p.w * 0.49) {
         c.globalAlpha = 1 - d / 155
         oval(x, -p.y + 1, 19 - d * 0.06, 3.5, '#5e27146b')
+        // Golden landing shadow when the descending feet line up for a perfect hit.
+        if (vy < 0 && run.isPerfectLanding(p)) {
+          const surface = p.kind === 'spring' && d >= 29 ? p.y + 29 : p.y
+          oval(x, -surface, 18 - d * 0.045, 3.6, '#ffea3d', 1.7, '#fffcd8')
+        }
         c.globalAlpha = 1
       }
+    }
+    if (opacity > 0 && this.flag) {
+      recordFlag(c, this.flag.side > 0 ? left : right, run.previousBest, this.flag, opacity)
     }
     if (run.boost || run.spring) {
       const size = run.boost ? 155 : 90
@@ -406,26 +546,34 @@ export class Scene {
     }
     this.parts = this.parts.filter((p) => p.age < p.life)
     if (this.combo) {
-      const age = (t - this.combo.start) / 0.65
+      const { bonus, count, start } = this.combo
+      const age = (t - start) / (bonus ? 0.84 : 0.65)
       if (age < 1) {
         c.save()
-        const offsetX = clamp(this.combo.x, (80 - sx) / scale, (w - 80 - sx) / scale)
-        c.translate(offsetX, -this.combo.y - 35 - age * 32)
+        c.font = '1000 24px ui-rounded, system-ui, sans-serif'
+        const label = perfect + ' × ' + count
+        const half = c.measureText(label).width / 2
+        const margin = (half + 23) * scale
+        const offsetX = clamp(this.combo.x, (margin - sx) / scale, (w - margin - sx) / scale)
+        c.translate(offsetX, -this.combo.y - 40 - age * 34)
         c.globalAlpha = Math.min(1, 4 * (1 - age))
-        const size = 0.93 + 0.15 * sin(Math.min(1, age * 3) * PI)
+        const size = reduced ? 1 : 0.93 + 0.15 * sin(Math.min(1, age * 3) * PI)
         c.scale(size, size)
-        c.rotate(-0.09)
-        c.font = '1000 24px ui-rounded, "PingFang SC", sans-serif'
+        c.rotate(-0.07)
         c.textAlign = 'center'
         c.lineWidth = 6
         c.strokeStyle = '#672d13'
-        c.fillStyle = '#ffef61'
-        const label = perfect + ' × ' + this.combo.count
+        c.fillStyle = bonus ? '#fff86c' : '#ffed91'
         c.strokeText(label, 0, 0)
         c.fillText(label, 0, 0)
-        const edge = c.measureText(label).width / 2 + 12
-        sparkle(c, -edge, -7, 7, '#fffcd1')
-        sparkle(c, edge, -16, 8, '#fffcd1')
+        sparkle(c, -half - 12, -7, 8, '#fffcd1')
+        sparkle(c, half + 12, -16, 8, '#fffcd1')
+        if (bonus) {
+          c.fillStyle = '#fff9ef'
+          c.strokeText('+1', -12, 28)
+          c.fillText('+1', -12, 28)
+          carrot(c, 18, 18, 31)
+        }
         c.restore()
       } else this.combo = undefined
     }

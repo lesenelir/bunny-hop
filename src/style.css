@@ -578,6 +578,25 @@ h2 {
   min-width: 205px;
   padding: 0 0.84em 0.12em;
 }
+#combo-stats,
+#bonus-total {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#combo-stats {
+  margin: -14px 0 24px;
+  gap: 12px;
+  font-size: 17px;
+}
+#bonus-total {
+  color: #a64810;
+  gap: 4px;
+}
+#bonus-total canvas {
+  width: 26px;
+  height: 26px;
+}
 #unlock {
   margin: -10px 0 19px;
   color: #a95612;
@@ -988,5 +1007,33 @@ h2 {
   .panel:has(#guide:not([hidden])),
   .panel:has(#summary:not([hidden])) {
     zoom: 0.73;
+  }
+}
+
+@media (max-height: 570px) {
+  #combo-stats {
+    margin: -14px 0 17px;
+    font-size: 15px;
+  }
+  .panel:has(#summary:not([hidden])) {
+    padding-block: 20px 26px;
+  }
+  #summary .result {
+    font-size: 60px;
+  }
+  #summary .totals {
+    margin: 4px auto 16px;
+  }
+  #unlock {
+    margin: 0 auto 10px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .how {
+    margin: 10px auto;
+  }
+  .how p {
+    font-size: 13px;
   }
 }

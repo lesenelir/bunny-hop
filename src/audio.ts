@@ -56,6 +56,14 @@ export class Effects {
         pop(185 + Math.random() * 20, 530, 0.14, 0.11)
         air(820, 0.14, 0.07)
         break
+      case 'bonus':
+        pop(470, 2420, 0.22, 0.14)
+        air(3400, 0.2, 0.075)
+        break
+      case 'record':
+        air(4500, 0.44, 0.24)
+        pop(330, 86, 0.22, 0.16)
+        break
       case 'carrot':
         pop(700, 2110, 0.145, 0.11)
         air(4200, 0.08, 0.03)
