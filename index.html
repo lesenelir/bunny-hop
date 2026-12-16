@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#27a9f9" />
+    <meta name="description" content="和小兔子一起跳上云端，收集胡萝卜，探索天空中的浮岛！" />
+    <title>Bunny Hop · 云端跳跳兔</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='54' font-size='56'%3E🐰%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body data-screen="home" class="loading">
+    <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="cup-fill" x2="0" y2="1">
+          <stop stop-color="#fff561" />
+          <stop offset="1" stop-color="#ffa111" />
+        </linearGradient>
+        <linearGradient id="shirt-fill" x2="0" y2="1">
+          <stop stop-color="#ff9271" />
+          <stop offset="1" stop-color="#f4392c" />
+        </linearGradient>
+        <linearGradient id="book-fill" x2=".3" y2="1">
+          <stop stop-color="#5ae4fa" />
+          <stop offset="1" stop-color="#4391eb" />
+        </linearGradient>
+        <symbol id="cup" viewBox="0 0 64 64">
+          <g stroke="#62320e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+            <path
+              fill="#ffc01b"
+              fill-rule="evenodd"
+              d="M14 12H5C0 30 12 37 25 34L39 34C52 37 64 30 59 12H50ZM15 18H10Q9 29 19 28ZM49 18H54Q55 29 45 28Z"
+            />
+            <path fill="url(#cup-fill)" d="M14 8H50Q51 35 36 39V47L45 50V54H19V50L28 47V39Q13 35 14 8Z" />
+            <path fill="#ffae0a" stroke="none" d="M44 12H48Q48 32 35 37Q42 31 44 12" />
+            <rect x="11" y="5" width="42" height="7" rx="3.5" fill="#ffe842" />
+            <path d="M17 52Q17 49 20 49H44Q47 49 47 52L49 59H15Z" fill="#ae5b28" />
+            <path d="M24 54H40" stroke="#ffdd4f" />
+            <path
+              d="M32 15L35 21 42 22 37 27 38 34 32 31 26 34 27 27 22 22 29 21Z"
+              fill="#ff9410"
+              stroke="#d3710c"
+              stroke-width="1.5"
+            />
+            <path d="M20 17L21 23M17 8H26" stroke="#fffbd3" stroke-width="3" />
+          </g>
+        </symbol>
+        <symbol id="shirt" viewBox="0 0 64 64">
+          <g stroke="#60291b" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
+            <path
+              d="M20 9L12 12 3 24 13 33 18 28 15 54Q30 59 49 54L46 28 51 33 61 24 52 12 44 9Z"
+              fill="url(#shirt-fill)"
+            />
+            <path d="M20 9Q31 26 44 9Z" fill="#a72726" />
+            <path d="M18 10Q31 30 46 10" fill="none" stroke="#ffd685" stroke-width="3" />
+            <path
+              d="M32 24L36 31 44 32 38 38 39 46 32 42 25 46 26 38 20 32 28 31Z"
+              fill="#ffe748"
+              stroke="#ffed92"
+              stroke-width="1.8"
+            />
+            <path d="M11 22L16 16" stroke="#ffddca" stroke-width="4" />
+          </g>
+        </symbol>
+        <symbol id="book" viewBox="0 0 64 64">
+          <g stroke="#472b24" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 13L49 10 56 53Q56 57 52 57H16Q9 57 9 51Z" fill="#317acd" />
+            <path d="M11 39L51 38V51H15Q10 51 10 46Z" fill="#ffeaca" />
+            <path d="M9 47V12Q9 6 16 6H51Q55 6 55 10V39Q55 42 51 42H16Q10 42 9 47Z" fill="url(#book-fill)" />
+            <path d="M18 7V41" stroke="#3163a9" />
+            <path d="M14 14V27" stroke="#bbf6ff" stroke-width="3" />
+            <path d="M24 47V61L30 58 36 61V47" fill="#fd6445" stroke-width="2.5" />
+            <path d="M30 20Q30 12 38 14Q47 16 40 23L36 26" fill="none" stroke="#fffdeb" stroke-width="5.5" />
+            <circle cx="36" cy="33" r="3.1" fill="#fffdeb" stroke="none" />
+          </g>
+        </symbol>
+        <symbol id="globe" viewBox="0 0 32 32">
+          <circle class="line" cx="16" cy="16" r="13" />
+          <ellipse class="line" cx="16" cy="16" rx="6" ry="13" style="stroke-width: 2.4" />
+          <path class="line" d="M3 16H29" style="stroke-width: 2.6" />
+        </symbol>
+        <symbol id="sound" viewBox="0 0 32 32">
+          <path fill="currentColor" d="M3 12Q3 10 5 10H9L15 5Q18 3 18 7V25Q18 29 15 27L9 22H5Q3 22 3 20Z" />
+          <path d="M22 11Q26 16 22 21M26 6Q34 16 26 26" class="line waves" />
+          <path d="M22 13L29 20M29 13L22 20" class="line cross" />
+        </symbol>
+        <symbol id="expand" viewBox="0 0 32 32">
+          <path d="M5 12V5H12M20 5H27V12M27 20V27H20M12 27H5V20" class="line" style="stroke-width: 4.1" />
+        </symbol>
+        <symbol id="shrink" viewBox="0 0 32 32">
+          <path d="M12 5V12H5M20 5V12H27M20 27V20H27M12 27V20H5" class="line" style="stroke-width: 4.1" />
+        </symbol>
+        <symbol id="play" viewBox="0 0 32 32">
+          <path fill="currentColor" d="M6 6Q6 1 11 3L28 13Q32 16 28 19L11 29Q6 31 6 26Z" />
+        </symbol>
+        <symbol id="pause" viewBox="0 0 32 32">
+          <path d="M10 7V25M22 7V25" class="line" style="stroke-width: 7" />
+        </symbol>
+        <symbol id="close" viewBox="0 0 32 32">
+          <path d="M7 7L25 25M25 7L7 25" class="line" style="stroke-width: 5" />
+        </symbol>
+        <symbol id="house" viewBox="0 0 32 32">
+          <path
+            fill="currentColor"
+            d="M2 14L14 3Q16 1 18 3L30 14Q32 17 29 17H27V27Q27 29 25 29H19V21H13V29H7Q5 29 5 27V17H3Q0 17 2 14Z"
+          />
+        </symbol>
+        <symbol id="replay" viewBox="0 0 32 32">
+          <path d="M6 14A11 11 0 1 1 8 23M4 5V15H14" class="line" style="stroke-width: 4.5" />
+        </symbol>
+        <symbol id="left" viewBox="0 0 32 32">
+          <path d="M14 7L5 16 14 25M6 16H27" class="line" style="stroke-width: 4.5" />
+        </symbol>
+      </defs>
+    </svg>
+    <main id="game">
+      <canvas id="scene"></canvas>
+      <div id="hud">
+        <div class="counters">
+          <div class="badge best">
+            <svg><use href="#cup" /></svg><span id="best">0</span><small>m</small>
+          </div>
+          <div class="badge count">
+            <canvas class="veggie" width="132" height="132"></canvas><span id="count">0</span>
+            <div id="meter" hidden></div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="round" id="language" aria-haspopup="dialog" aria-controls="languages">
+            <svg><use href="#globe" /></svg>
+          </button>
+          <button class="round" id="audio">
+            <svg><use href="#sound" /></svg>
+          </button>
+          <button class="round" id="full">
+            <svg><use href="#expand" /></svg>
+          </button>
+          <button class="round" id="pause-game" hidden>
+            <svg><use href="#pause" /></svg>
+          </button>
+        </div>
+      </div>
+      <section id="menu">
+        <h1><img src="./src/art/logo.webp" alt="Bunny Hop" draggable="false" /></h1>
+        <button id="pet"></button>
+        <button class="primary start" id="start">
+          <svg><use href="#play" /></svg><span data-i18n="start"></span>
+        </button>
+        <div class="hint keyboard">
+          <kbd
+            ><svg><use href="#left" /></svg></kbd
+          ><kbd
+            ><svg class="right"><use href="#left" /></svg></kbd
+          ><b data-i18n="or"></b><kbd>A</kbd><kbd>D</kbd><span data-i18n="move"></span>
+        </div>
+        <div class="hint touch"><span data-i18n="touch"></span></div>
+        <button class="round corner closet" id="outfits">
+          <svg><use href="#shirt" /></svg><span data-i18n="outfits"></span>
+        </button>
+        <button class="round corner help" id="rules">
+          <svg><use href="#book" /></svg><span data-i18n="help"></span>
+        </button>
+      </section>
+      <section id="playing" hidden>
+        <div class="altitude"><span id="score">0</span><small>m</small></div>
+        <div id="message" role="status"></div>
+        <div class="pad left-pad">
+          <svg><use href="#left" /></svg>
+        </div>
+        <div class="pad right-pad">
+          <svg class="right"><use href="#left" /></svg>
+        </div>
+      </section>
+    </main>
+    <dialog id="popup" aria-labelledby="title">
+      <div class="panel">
+        <button class="round" id="dismiss">
+          <svg><use href="#close" /></svg>
+        </button>
+        <canvas id="portrait" width="360" height="260" hidden></canvas>
+        <h2 id="title"></h2>
+        <section id="summary" hidden>
+          <button class="round" id="summary-language" aria-haspopup="dialog" aria-controls="languages">
+            <svg><use href="#globe" /></svg>
+          </button>
+          <div class="result"><span id="final-score"></span><small>m</small></div>
+          <div class="totals">
+            <svg><use href="#cup" /></svg><span id="final-best"></span>
+            <canvas class="veggie" width="132" height="132"></canvas><span id="collected"></span>
+          </div>
+          <p id="unlock" hidden></p>
+          <div class="row">
+            <button id="home" class="round">
+              <svg><use href="#house" /></svg>
+            </button>
+            <button class="primary" id="again">
+              <svg><use href="#replay" /></svg><span></span>
+            </button>
+          </div>
+        </section>
+        <section id="wardrobe" hidden>
+          <div class="wallet">
+            <span data-i18n="total"></span> <canvas class="veggie" width="132" height="132"></canvas
+            ><span id="stock"></span>
+          </div>
+          <div id="grid"></div>
+          <p id="cost" role="status"></p>
+        </section>
+        <section id="guide" hidden>
+          <div class="how">
+            <canvas width="150" height="150"></canvas>
+            <div>
+              <strong data-i18n="move"></strong>
+              <p class="keyboard" data-i18n="keyboardHelp"></p>
+              <p class="touch" data-i18n="touchHelp"></p>
+            </div>
+          </div>
+          <div class="how">
+            <canvas width="150" height="150"></canvas>
+            <div>
+              <strong data-i18n="mushroom"></strong>
+              <p data-i18n="platforms"></p>
+            </div>
+          </div>
+          <div class="how">
+            <canvas width="150" height="150"></canvas>
+            <div>
+              <strong data-i18n="collect"></strong>
+              <p id="carrot-help"></p>
+            </div>
+          </div>
+          <button class="primary" id="got-it" data-i18n="gotIt"></button>
+        </section>
+      </div>
+    </dialog>
+    <dialog id="languages" aria-labelledby="language-title">
+      <div class="panel">
+        <button id="close-language" class="round">
+          <svg><use href="#close" /></svg>
+        </button>
+        <h2 id="language-title" data-i18n="language"></h2>
+        <div id="choices"></div>
+      </div>
+    </dialog>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
