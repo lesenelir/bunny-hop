@@ -1,13 +1,6 @@
 import { brush, ink, sparkle, type Pen } from './paint'
 
-export const outfits = [
-  { name: 'classic', cost: 0, scarf: ['#ff6651', '#f33124', '#ac1f28'] },
-  { name: 'sprout', cost: 5, scarf: ['#b7ef3f', '#6bc733', '#278135'] },
-  { name: 'peach', cost: 15, scarf: ['#ff96c4', '#fc5691', '#bb2264'] },
-  { name: 'pilot', cost: 32, scarf: ['#68edff', '#26b8e9', '#1661bd'] },
-  { name: 'prince', cost: 60, scarf: ['#ff675c', '#de263c', '#791a3c'] },
-  { name: 'wizard', cost: 100, scarf: ['#c992ff', '#8b5ff5', '#4825aa'] },
-] as const
+import { outfits } from './progress'
 
 const snow = '#fffef6'
 const apricot = '#ffc7a0'
@@ -61,6 +54,84 @@ function adorn(c: Pen, id: number, time: number) {
     path('M-28 -17 Q2 -9 26 -17 L31 -6 Q0 5 -32 -6Z', '#ffb01c', 3)
     sparkle(c, 3, -31, 10, '#fff780')
     sparkle(c, 36, -57, 10, '#ffe947')
+  } else if (id === 6) {
+    // Strawberry beret with a leafy crown.
+    c.rotate(-0.12)
+    path('M-53 15Q-58 -30 -6 -35Q47 -38 54 14Q3 3 -53 15Z', grad(-33, 14, '#ffada3', '#fb4961', '#cf1540'), 5)
+    for (const i of [-2, -1, 0, 1, 2]) {
+      oval(i * 18, -3 - (i % 2) * 4, 2.6, 4.3, '#fff29f', 0.9, '#bb3c21', i * 0.2)
+    }
+    path('M-4 -30Q-13 -38 -3 -49', '', 6, '#3d7329')
+    path(
+      'M-3 -35Q16 -48 31 -34L13 -28L22 -19Q7 -18 -3 -26Q-22 -14 -32 -21L-19 -31L-28 -37Q-15 -44 -3 -35Z',
+      grad(-41, -19, '#c3f339', '#359c41'),
+      3,
+    )
+    path('M-44 -6Q-41 -17 -31 -18', '', 5, '#ffdcc7')
+  } else if (id === 7) {
+    // Honeybee hood and springy antennae.
+    for (const d of [-1, 1]) {
+      c.save()
+      c.scale(d, 1)
+      c.rotate(sin(time * 4) * 0.075)
+      path('M17 -16 Q18 -48 38 -52', '', 5)
+      oval(39, -52, 8, 8, '#ffcc3e', 4)
+      oval(36, -55, 2, 2, '#fff')
+      oval(46, -17, 12, 22, '#c3faff', 3, ink, 0.68)
+      c.restore()
+    }
+    path('M-60 31Q-60 -37 0 -35Q60 -36 61 31Q9 3 -60 31Z', grad(-31, 26, '#fff56c', '#ffb21b'), 5)
+    path(
+      'M-30 -29L-17 -33Q-34 -5 -29 21L-42 24Q-47 -4 -30 -29 M30 -29L17 -33Q34 -5 29 21L42 24Q47 -4 30 -29',
+      ink,
+    )
+    path('M-9 -23Q0 -28 10 -21', '', 5, '#fffcdf')
+  } else if (id === 8) {
+    for (const d of [-1, 1]) {
+      c.save()
+      c.scale(d, 1)
+      path('M22 -11Q42 -23 36 -56L48 -42L62 -50Q61 -24 38 -5Z', grad(-51, -7, '#fff8aa', '#ffaf3b'), 4)
+      path('M44 8L77 -9L71 13L80 20L57 37Z', grad(-8, 36, '#a4f83e', '#28a884'), 4)
+      c.restore()
+    }
+    path(
+      'M-61 31Q-61 -22 -35 -19Q-23 -32 -5 -25L0 -40L13 -25Q59 -26 62 31Q7 9 -61 31Z',
+      grad(-24, 31, '#b1ffb9', '#36e4c5', '#009d84'),
+      4.8,
+    )
+    for (const d of [-1, 1]) {
+      oval(34 * d, 2, 6, 7, ink)
+      oval(34 * d - 1, 0, 2, 2, snow)
+    }
+    path('M-18 19L-15 29L-8 18M11 18L15 29L20 19', snow, 3)
+    path('M0 -12L10 0L0 12L-10 0Z', '#ffb840', 3)
+  } else if (id === 9) {
+    // Sunrise cap.
+    path('M-52 20Q-58 -33 4 -33Q53 -32 57 18Z', grad(-28, 16, '#ffad66', '#f5482a'), 5)
+    path('M-27 13Q-27 -29 2 -33Q32 -30 32 15Z', snow, 3)
+    oval(3, -6, 12, 12, '#ffbd24', 2.5, '#eb5f22')
+    oval(3, -33, 9, 5, '#ff452e', 3)
+    path('M-55 12Q-3 4 53 11Q96 22 69 30Q-6 16 -55 24Z', grad(9, 28, '#ffb141', '#ef3b20'), 4)
+    path('M1 13L35 14', '', 3, '#fff6c5')
+  } else if (id === 10) {
+    path('M-56 9Q-49 -43 -4 -43Q47 -42 56 12Z', grad(-42, 10, '#b1ffff', '#278bff', '#1866ce'), 5)
+    path('M-39 -13L-27 -24L-15 -13L-3 -24L9 -13L21 -24L33 -13', '', 5, snow)
+    oval(-4, -50, 15, 15, '#fff9e3', 4)
+    path('M-54 5Q0 -5 54 5Q67 7 60 28Q0 16 -58 28Q-66 12 -54 5Z', grad(1, 23, snow, '#bfefff'), 4)
+    for (const d of [-1, 1]) {
+      oval(d * 57, 42, 15, 21, '#2372dc', 4)
+      oval(d * 59, 41, 10, 14, '#8ff3ff', 2.5)
+    }
+  } else if (id === 11) {
+    oval(3, 50, 78, 69, '#92dfff20', 13, '#362459')
+    oval(3, 50, 78, 69, '', 6, '#c0faff')
+    path('M-60 30Q-31 -24 23 -7', '', 7, '#ffffffbe')
+    for (const d of [-1, 1]) {
+      oval(d * 75 + 3, 59, 14, 23, grad(39, 75, '#f3fcff', '#9d9be8'), 4)
+      oval(d * 75 + 3, 60, 8, 13, '#3d41b9', 2.5)
+    }
+    path('M-49 103Q0 125 55 100L41 119Q0 133 -38 120Z', '#e2ecff', 4)
+    sparkle(c, 53, 6, 13, '#ffef65')
   }
 }
 

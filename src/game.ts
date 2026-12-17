@@ -113,6 +113,8 @@ export class Run {
   bottom = -134
   peak = 0
   carrots = 0
+  dashes = 0
+  readonly powers = new Set<Power>()
   lastLand = 0
   private highestLanding = 0
   streak = 0
@@ -247,6 +249,7 @@ export class Run {
     if (action === 'bonus') this.bonusCarrots++
     this.emit(action, x, y)
     if (this.carrots % CHARGE === 0) {
+      this.dashes++
       this.boost = true
       this.spring = false
       this.vy = 1430
@@ -259,6 +262,7 @@ export class Run {
   }
 
   private activate(power: Power, p: Ledge) {
+    this.powers.add(power)
     p.power = undefined
     if (power === 'magnet') this.magnetUntil = this.time + DURATION.magnet
     else if (power === 'shield') this.shield = true

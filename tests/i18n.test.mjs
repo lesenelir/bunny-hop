@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { defaultLanguage, languages, messages, isLanguage } from '../src/i18n.ts'
+import { medals, outfits } from '../src/progress.ts'
 import { CHARGE, COMBO_STEP, ZONES, POWERS } from '../src/game.ts'
 
 test('only supported language choices are restored', () => {
@@ -22,7 +23,27 @@ test('every menu label, zone and outfit is translated', () => {
     for (const zone of ZONES) assert.ok(t.zones[zone] && t.zoneTips[zone])
     for (const power of POWERS) assert.ok(t.powers[power] && t.powerHelp[power])
     assert.ok(t.rescued && t.practice && t.warp && t.star)
-    assert.equal(Object.keys(t.outfitNames).length, 6)
+    assert.deepEqual(Object.keys(t.outfitNames).sort(), outfits.map((o) => o.name).sort())
+    for (const m of medals) assert.ok(t.titles[m.id] && t.labels[m.stat])
+    for (const key of [
+      'againDaily',
+      'done',
+      'dailyHint',
+      'dailyClear',
+      'claimed',
+      'dailyRecord',
+      'ready',
+      'wearing',
+      'wear',
+      'remove',
+      'album',
+      'earned',
+      'lockedBy',
+      'closetHint',
+      'pageBack',
+      'pageNext',
+    ])
+      assert.ok(t[key]?.trim(), language + ' ' + key)
     const help = t.carrotHelp(CHARGE, COMBO_STEP)
     assert.ok(help.includes(String(CHARGE)) && help.includes(String(COMBO_STEP)))
     assert.ok(t.bestCombo)

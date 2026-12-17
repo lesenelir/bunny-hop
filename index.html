@@ -92,6 +92,33 @@
             <path d="M8 27L13 32M8 32L13 27" stroke="#ae391e" />
           </g>
         </symbol>
+        <symbol id="ribbon" viewBox="0 0 48 48">
+          <g stroke="#582917" stroke-width="2.6" stroke-linejoin="round">
+            <path d="M13 25L6 43L14 40L18 46L25 29L32 46L36 39L43 42L35 23Z" fill="#fa5242" />
+            <circle cx="24" cy="19" r="17.4" fill="url(#cup-fill)" />
+            <circle cx="24" cy="19" r="12.4" fill="#ffa927" stroke="#d36618" stroke-width="1.7" />
+            <path
+              d="M24 8L27 15L35 16L29 22L31 30L24 26L17 30L19 22L13 16L21 15Z"
+              stroke="#874214"
+              stroke-width="1.7"
+              fill="#fff590"
+            />
+            <path d="M11 14Q13 8 19 6" stroke="#fffeda" stroke-linecap="round" fill="none" />
+          </g>
+        </symbol>
+        <symbol id="calendar" viewBox="0 0 48 48">
+          <g stroke="#592817" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+            <rect x="4" y="8" width="40" height="36" rx="7" fill="#ffca65" />
+            <rect x="4" y="7" width="40" height="34" rx="7" fill="#fffbe4" />
+            <path d="M4 18V13Q4 6 11 6H37Q44 6 44 13V18Z" fill="#ff5442" />
+            <path d="M14 3V11M34 3V11" stroke-width="4.8" />
+            <path
+              d="M24 20L27 25L34 26L29 31L30 37L24 34L18 37L19 31L14 26L21 25Z"
+              fill="url(#cup-fill)"
+              stroke-width="2.1"
+            />
+          </g>
+        </symbol>
         <symbol id="globe" viewBox="0 0 32 32">
           <circle class="line" cx="16" cy="16" r="13" />
           <ellipse class="line" cx="16" cy="16" rx="6" ry="13" style="stroke-width: 2.4" />
@@ -161,6 +188,7 @@
       <section id="menu">
         <h1><img src="./src/art/logo.webp" alt="Bunny Hop" draggable="false" /></h1>
         <button id="pet"></button>
+        <div id="nameplate" hidden><canvas width="108" height="108"></canvas><span></span></div>
         <button class="primary start" id="start">
           <svg><use href="#play" /></svg><span data-i18n="start"></span>
         </button>
@@ -172,21 +200,33 @@
           ><b data-i18n="or"></b><kbd>A</kbd><kbd>D</kbd><span data-i18n="move"></span>
         </div>
         <div class="hint touch"><span data-i18n="touch"></span></div>
-        <button class="round corner closet" id="outfits">
-          <svg><use href="#shirt" /></svg><span data-i18n="outfits"></span>
-        </button>
-        <button class="round corner map" id="explore" aria-haspopup="dialog" aria-controls="popup">
-          <svg><use href="#map" /></svg><span data-i18n="worlds"></span>
-        </button>
-        <button class="round corner help" id="rules">
-          <svg><use href="#book" /></svg><span data-i18n="help"></span>
-        </button>
+        <div id="shortcuts">
+          <button class="round corner closet" id="outfits">
+            <svg><use href="#shirt" /></svg><span data-i18n="outfits"></span>
+          </button>
+          <button class="round corner" id="badges" aria-controls="popup" aria-haspopup="dialog">
+            <svg><use href="#ribbon" /></svg><span data-i18n="medals"></span>
+          </button>
+          <button class="round corner" id="daily" aria-controls="popup" aria-haspopup="dialog">
+            <svg><use href="#calendar" /></svg><span class="daily-short" data-i18n="today"></span
+            ><span class="daily-full" data-i18n="daily"></span>
+          </button>
+          <button class="round corner map" id="explore" aria-haspopup="dialog" aria-controls="popup">
+            <svg><use href="#map" /></svg><span data-i18n="worlds"></span>
+          </button>
+          <button class="round corner help" id="rules">
+            <svg><use href="#book" /></svg><span data-i18n="help"></span>
+          </button>
+        </div>
       </section>
       <section id="playing" hidden>
         <div class="altitude"><span id="score">0</span><small>m</small></div>
         <span id="practice" hidden></span>
         <div id="powers"></div>
         <div id="message" role="status"></div>
+        <div id="earned" role="status" hidden>
+          <canvas id="earned-icon" width="108" height="108"></canvas><span></span>
+        </div>
         <div class="pad left-pad">
           <svg><use href="#left" /></svg>
         </div>
@@ -206,6 +246,7 @@
           <button class="round" id="summary-language" aria-haspopup="dialog" aria-controls="languages">
             <svg><use href="#globe" /></svg>
           </button>
+          <div id="summary-title" hidden></div>
           <div class="result"><span id="final-score"></span><small>m</small></div>
           <div class="totals">
             <svg><use href="#cup" /></svg><span id="final-best"></span>
@@ -217,7 +258,11 @@
               ><canvas class="veggie" width="132" height="132"></canvas><span id="bonus-count"></span
             ></span>
           </div>
-          <p id="unlock" hidden></p>
+          <div id="rewards" hidden>
+            <p id="daily-result" hidden></p>
+            <p id="earned-result" hidden></p>
+            <p id="unlock" hidden></p>
+          </div>
           <div class="row">
             <button id="home" class="round">
               <svg><use href="#house" /></svg>
@@ -227,6 +272,31 @@
             </button>
           </div>
         </section>
+        <section id="challenge" hidden>
+          <div id="daily-hero">
+            <div id="date"></div>
+            <div id="daily-goal"><small data-i18n="goal"></small><strong></strong></div>
+          </div>
+          <div id="daily-pb">
+            <svg><use href="#cup" /></svg><span data-i18n="todayBest"></span><b></b>
+          </div>
+          <progress id="daily-meter"></progress>
+          <p id="daily-copy">
+            <span></span>
+            <b>+<span id="gift"></span><canvas class="veggie" width="132" height="132"></canvas></b>
+          </p>
+          <button class="primary" id="daily-start">
+            <svg><use href="#play" /></svg><span></span>
+          </button>
+          <div id="countdown"><span data-i18n="reset"></span> <time></time></div>
+        </section>
+        <section id="album" hidden>
+          <div id="medal-count">
+            <svg><use href="#ribbon" /></svg><b></b>
+          </div>
+          <div id="medal-grid"></div>
+          <p id="medal-hint" role="status"></p>
+        </section>
         <section id="wardrobe" hidden>
           <div class="wallet">
             <span data-i18n="total"></span> <canvas class="veggie" width="132" height="132"></canvas
@@ -235,6 +305,15 @@
           <div id="grid"></div>
           <p id="cost" role="status"></p>
         </section>
+        <nav id="pager" hidden>
+          <button class="round" id="back-page">
+            <svg><use href="#left" /></svg>
+          </button>
+          <span></span>
+          <button class="round" id="next-page">
+            <svg class="right"><use href="#left" /></svg>
+          </button>
+        </nav>
         <section id="guide" hidden>
           <div id="pages">
             <button data-i18n="basics" aria-controls="basics" aria-pressed="true"></button>

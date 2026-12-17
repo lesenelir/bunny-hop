@@ -17,6 +17,23 @@ Click **Play** or press Space. The bunny bounces on its own; land on higher plat
 - Climb through eight worlds at 150-meter intervals. Star River continues indefinitely from 1,050 meters. Your best height, total carrots, outfits and sound setting are saved in the current browser. Different browsers, URLs and the offline file may each keep separate saves.
 - Click the pause button or press P or Esc to pause. The game also pauses when you switch tabs. On the results screen, press Space to play again.
 
+## Daily Challenge, badges and outfits in v1.3
+
+Choose **Daily Challenge** (the calendar on small screens) to see the target, your best height for that day and the time until the next route. All devices use the same map each UTC day. The route and goal change at 00:00 UTC. You can retry as often as you like. A run that crosses midnight counts toward its original date.
+
+The first clear of the day earns **20 extra carrots** for your wardrobe. This reward leaves your dash meter unchanged. Daily and regular runs have separate records and both count toward achievements. Practice stays separate.
+
+Open **Badges** to see progress toward 12 achievements. Tap an earned medal to wear its title on the home and results screens. Tap it again to remove it. The seven-day badge counts distinct days, with no streak required.
+
+| New outfit              | How to unlock it                                        |
+| ----------------------- | ------------------------------------------------------- |
+| Berry, Honeybee, Dragon | Collect 160, 300 and 500 lifetime carrots respectively. |
+| Sunny                   | Clear a daily goal.                                     |
+| Snowcap                 | Reach 450 m.                                            |
+| Astro                   | Reach 1,050 m.                                          |
+
+Both the wardrobe and badge collection have two pages. Existing saves keep their outfits, record and carrots. Earlier records and totals count toward badges. New statistics such as combo records start tracking with v1.3. Daily challenges work offline using your device clock. Saves stay in the current browser.
+
 ## Worlds and items in v1.2
 
 Select **Worlds** on the home screen to practice in any one world. Practice starts at zero, stays in that world and leaves your best height and carrot balance untouched. Return home and choose **Play** for a regular run.

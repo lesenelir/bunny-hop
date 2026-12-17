@@ -489,6 +489,9 @@ export class Scene {
     this.recordTime = undefined
     this.flag = undefined
   }
+  celebrate() {
+    this.recordTime = this.clock
+  }
   fx(event: Action, x: number, y: number, streak: number, magnet: boolean) {
     const r = Math.random
     if (event === 'fall' || event === 'zone') return

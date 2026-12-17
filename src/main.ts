@@ -15,7 +15,23 @@ import {
 import { Effects } from './audio'
 import { ready, Scene, panoramas } from './scene'
 import { powerIcon } from './effects'
-import { outfits, rabbit } from './rabbit'
+import { rabbit } from './rabbit'
+import { drawMedal } from './medals'
+import {
+  dailyChallenge,
+  dayKey,
+  DAILY_WIDTH,
+  DAILY_GIFT,
+  restore,
+  RunProgress,
+  medals,
+  outfits,
+  earned,
+  amount,
+  unlocked,
+  type Medal,
+  type Daily,
+} from './progress'
 import { carrot, mushroom } from './paint'
 
 const find = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -25,26 +41,21 @@ const languageDialog = find<HTMLDialogElement>('languages')
 const sound = new Effects()
 const scene = new Scene(screen)
 const saveKey = 'bunny-hop-v1'
-const data = {
-  language: defaultLanguage as Language,
-  best: 0,
-  carrots: 0,
-  outfit: 0,
-  sound: true,
-  newOutfit: false,
-}
-try {
-  const saved = JSON.parse(localStorage.getItem(saveKey) ?? 'null')
-  if (saved) {
-    for (const key of ['best', 'carrots', 'outfit'] as const)
-      if (Number.isSafeInteger(saved[key]) && saved[key] > 0) data[key] = saved[key]
-    if (isLanguage(saved.language)) data.language = saved.language
-    data.sound = saved.sound !== false
-    data.newOutfit = !!saved.newOutfit
-    if (!outfits[data.outfit] || outfits[data.outfit].cost > data.carrots) data.outfit = 0
+function readSave() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(saveKey) ?? 'null')
+    if (saved && typeof saved === 'object')
+      return saved as Partial<ReturnType<typeof restore>> & { language?: unknown; sound?: boolean }
+  } catch {
+    // Blocked storage or a damaged save should never prevent launching.
   }
-} catch {
-  /* Private browsing can disable storage. Keep this session playable. */
+  return {}
+}
+const saved = readSave()
+const data = {
+  ...restore(saved),
+  language: (isLanguage(saved.language) ? saved.language : defaultLanguage) as Language,
+  sound: saved.sound !== false,
 }
 
 let t = messages[data.language]
@@ -56,10 +67,13 @@ function persist() {
     /* session only */
   }
 }
-type Mode = 'home' | 'play' | 'pause' | 'end' | 'wardrobe' | 'guide'
+type Mode = 'home' | 'play' | 'pause' | 'end' | 'wardrobe' | 'guide' | 'album' | 'challenge'
 let mode: Mode = 'home'
 let run: Run | null = null
-let startStock = 0
+let tracker = new RunProgress(data)
+let viewedPage = 0
+let dateShown = ''
+let medalTimer = 0
 let endAt = 0
 let elapsed = 0
 let last = 0
@@ -96,7 +110,10 @@ function sfx() {
   el.setAttribute('aria-label', el.title)
 }
 function counters() {
-  text('best', data.best)
+  const day = run && tracker.challenge?.day
+  text('best', day ? (data.daily[day] ?? 0) : data.best)
+  find('badges').classList.toggle('new', data.newMedal)
+  dailyTick()
   text('count', run?.carrots ?? data.carrots)
   find('outfits').classList.toggle('new', data.newOutfit)
   if (run)
@@ -114,7 +131,7 @@ function updateScreen(next: Mode) {
   mode = next
   clearMotion()
   document.body.dataset.screen = mode
-  const home = mode === 'home' || mode === 'wardrobe' || mode === 'guide'
+  const home = mode !== 'play' && mode !== 'pause' && mode !== 'end'
   const panel = mode !== 'home' && mode !== 'play'
   const summary = mode === 'pause' || mode === 'end'
   find('playing').hidden = home
@@ -127,6 +144,10 @@ function updateScreen(next: Mode) {
   find('dismiss').hidden = mode === 'end'
   find('guide').hidden = mode !== 'guide'
   find('wardrobe').hidden = mode !== 'wardrobe'
+  find('album').hidden = mode !== 'album'
+  find('pager').hidden = mode !== 'wardrobe' && mode !== 'album'
+  find('challenge').hidden = mode !== 'challenge'
+  find('earned').hidden = true
   if (panel && !popup.open) popup.showModal()
   if (!panel && popup.open) popup.close()
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
@@ -134,20 +155,19 @@ function updateScreen(next: Mode) {
   last = performance.now()
   elapsed = 0
 }
-function start(practice?: Zone) {
+function start(practice?: Zone, challenge?: Daily) {
   sound.unlock()
   sound.play('bounce')
-  startStock = data.carrots
+  tracker = new RunProgress(data, challenge)
   scene.reset()
   run = new Run(
-    Math.max(372, Math.min(1840, (scene.w * HEIGHT) / scene.h)),
+    challenge ? DAILY_WIDTH : Math.max(372, Math.min(1840, (scene.w * HEIGHT) / scene.h)),
     handleAction,
-    Math.random,
-    data.best,
+    challenge?.random ?? Math.random,
+    challenge ? (data.daily[challenge.day] ?? 0) : data.best,
     practice,
   )
-  find('practice').hidden = !practice
-  text('practice', t.practice)
+  updateModeLabel()
   text('score', 0)
   updatePowers(run)
   cancelAnimationFrame(notice)
@@ -160,21 +180,13 @@ function handleAction(action: Action, x: number, y: number) {
   sound.play(action)
   scene.fx(action, x, y, run.streak, run.magnet)
   if (action === 'carrot' || action === 'bonus') {
-    if (!run.practice) {
-      data.carrots++
-      if (outfits.some((o) => o.cost === data.carrots)) data.newOutfit = true
-      persist()
-    }
     counters()
     const count = find('count')
     count.animate([{ scale: 1 }, { scale: 1.5, offset: 0.3, color: '#ec6217' }, { scale: 1 }], {
       duration: 320,
     })
   } else if (action === 'record') {
-    data.best = run.score
-    text('best', data.best)
-    persist()
-    say(t.record)
+    say(tracker.challenge ? t.dailyRecord : t.record)
   } else if (action === 'zone') say(t.zones[ZONES[run.zone]])
   else if (action === 'boost') say(t.dash)
   else if (action === 'rescue') say(t.rescued)
@@ -187,9 +199,45 @@ function handleAction(action: Action, x: number, y: number) {
     results(true)
   }
 }
+function updateModeLabel() {
+  const daily = tracker.challenge
+  find('practice').hidden = !run?.practice && !daily
+  text(
+    'practice',
+    daily ? t.today + ' · ' + daily.goal + ' m' + (tracker.reachedGoal ? ' ✓' : '') : t.practice,
+  )
+}
+
+function syncProgress() {
+  if (!run || run.practice) return
+  const previous = tracker.medals.length
+  const wasCleared = tracker.reachedGoal
+  const save = tracker.update(data, run)
+  const daily = tracker.challenge
+  text('best', daily ? (data.daily[daily.day] ?? 0) : data.best)
+  if (save) persist()
+  if (!wasCleared && tracker.reachedGoal) {
+    updateModeLabel()
+    say(t.dailyClear)
+    sound.play('record')
+    scene.celebrate()
+  }
+  if (previous < tracker.medals.length) {
+    const badge = tracker.medals[previous]
+    const toast = find('earned')
+    drawMedal(find<HTMLCanvasElement>('earned-icon').getContext('2d')!, badge)
+    toast.querySelector('span')!.textContent = t.earned + ' · ' + t.titles[badge.id]
+    toast.hidden = false
+    clearTimeout(medalTimer)
+    medalTimer = window.setTimeout(() => {
+      toast.hidden = true
+    }, 2300)
+  }
+}
+
 function results(ended: boolean) {
   if (!run) return
-  if (!run.practice) data.best = Math.max(data.best, run.score)
+  syncProgress()
   persist()
   renderSummary(ended)
   updateScreen(ended ? 'end' : 'pause')
@@ -197,50 +245,144 @@ function results(ended: boolean) {
 function renderSummary(ended: boolean) {
   if (!run) return
   const record = !run.practice && ended && run.score > run.previousBest
-  text('title', !ended ? t.paused : record ? t.record : t.gameOver)
+  const daily = tracker.challenge
+  const recordTitle = daily ? t.dailyRecord : t.record
+  text('title', !ended ? t.paused : tracker.gift ? t.dailyClear : record ? recordTitle : t.gameOver)
+  find('summary-title').hidden = !data.title
+  text('summary-title', data.title ? t.titles[data.title] : '')
   text('final-score', run.score)
-  text('final-best', run.practice ? t.practice : data.best + ' m')
-  find('practice').hidden = !run.practice
-  text('practice', t.practice)
+  text('final-best', run.practice ? t.practice : (daily ? (data.daily[daily.day] ?? 0) : data.best) + ' m')
+  updateModeLabel()
   find('summary').classList.toggle('training', !!run.practice)
   text('collected', '+' + run.carrots)
   find('combo-stats').hidden = run.bestStreak < 2
   text('best-combo', t.bestCombo + ' × ' + run.bestStreak)
   find('bonus-total').hidden = !run.bonusCarrots
   text('bonus-count', '+' + run.bonusCarrots)
-  const unlocked = outfits.filter((o) => o.cost > startStock && o.cost <= data.carrots)
-  find('unlock').hidden = unlocked.length === 0
-  if (unlocked.length) {
-    const names = unlocked.map((item) => t.outfitNames[item.name]).join(data.language === 'en' ? ', ' : '、')
-    text('unlock', t.unlocked(names))
-  }
+  const { medals: justEarned, outfits: justUnlocked, gift } = tracker
+  find('rewards').hidden = !(daily || justEarned.length || justUnlocked.length)
+  find('unlock').hidden = !justUnlocked.length
+  find('earned-result').hidden = !justEarned.length
+  find('daily-result').hidden = !daily
+  const joiner = data.language === 'en' ? ', ' : '、'
+  if (daily)
+    text(
+      'daily-result',
+      t.today +
+        ' · ' +
+        daily.day +
+        ' · ' +
+        (gift
+          ? '✓ +' + gift + ' ' + t.carrots
+          : tracker.reachedGoal
+            ? t.done
+            : t.goal + ' ' + daily.goal + ' m'),
+    )
+  if (justUnlocked.length)
+    text('unlock', t.unlocked(justUnlocked.map((o) => t.outfitNames[o.name]).join(joiner)))
+  if (justEarned.length)
+    text('earned-result', t.earned + ' · ' + justEarned.map((m) => t.titles[m.id]).join(joiner))
   const portrait = find<HTMLCanvasElement>('portrait').getContext('2d')!
   portrait.clearRect(0, 0, 360, 260)
   rabbit(portrait, 186, 285, 261, 0.4, data.outfit, 0, 1, 0, 0, record)
   const btn = find('again')
   btn.querySelector('use')!.setAttribute('href', ended ? '#replay' : '#play')
-  btn.querySelector('span')!.textContent = ended ? t.playAgain : t.resume
+  btn.querySelector('span')!.textContent = ended ? (daily ? t.againDaily : t.playAgain) : t.resume
+}
+function wearTitle() {
+  const badge = medals.find((m) => m.id === data.title)
+  const plate = find('nameplate')
+  plate.hidden = !badge
+  if (!badge) return
+  drawMedal(plate.querySelector('canvas')!.getContext('2d')!, badge)
+  plate.querySelector('span')!.textContent = t.titles[badge.id]
 }
 function home() {
   run = null
+  wearTitle()
   scene.reset()
   updateScreen('home')
 }
 function dismiss() {
   if (mode === 'pause') updateScreen('play')
-  else if (mode === 'wardrobe' || mode === 'guide') home()
+  else if (mode !== 'end' && mode !== 'play') home()
 }
-function wardrobe() {
+const pageSize = 6
+function pagination(page: number, total: number) {
+  viewedPage = page
+  const pages = Math.ceil(total / pageSize)
+  find('pager').querySelector('span')!.textContent = page + 1 + ' / ' + pages
+  find<HTMLButtonElement>('back-page').disabled = page === 0
+  find<HTMLButtonElement>('next-page').disabled = page === pages - 1
+}
+function flip(delta: number) {
+  if (mode === 'album') album(viewedPage + delta)
+  if (mode === 'wardrobe') wardrobe(viewedPage + delta)
+}
+function medalGoal(m: Medal) {
+  return t.labels[m.stat] + ' ' + Math.min(amount(data, m), m.goal) + ' / ' + m.goal
+}
+function album(page = 0) {
+  pagination(page, medals.length)
+  data.newMedal = false
+  persist()
+  text('title', t.album)
+  find('medal-count').querySelector('b')!.textContent =
+    medals.filter((m) => earned(data, m)).length + ' / ' + medals.length
+  text('medal-hint', data.title ? t.wearing + ' · ' + t.titles[data.title] : t.wear)
+  const grid = find('medal-grid')
+  grid.replaceChildren()
+  for (const m of medals.slice(page * pageSize, (page + 1) * pageSize)) {
+    const btn = document.createElement('button')
+    const active = earned(data, m)
+    const label = t.titles[m.id]
+    btn.classList.toggle('locked', !active)
+    btn.setAttribute('aria-pressed', String(data.title === m.id))
+    btn.setAttribute('aria-label', (active ? label : t.locked(label)) + ', ' + medalGoal(m))
+    const art = document.createElement('canvas')
+    art.width = art.height = 160
+    drawMedal(art.getContext('2d')!, m)
+    const title = document.createElement('strong')
+    title.textContent = label
+    const detail = document.createElement('small')
+    const meter = document.createElement('b')
+    meter.textContent = Math.min(amount(data, m), m.goal) + ' / ' + m.goal
+    detail.append(t.labels[m.stat], meter)
+    const bar = document.createElement('progress')
+    bar.max = m.goal
+    bar.value = amount(data, m)
+    btn.append(art, title, detail, bar)
+    grid.append(btn)
+    btn.onclick = () => {
+      sound.play('tap')
+      const reward = outfits.find((o) => 'medal' in o && o.medal === m.id)
+      if (!active) {
+        text('medal-hint', medalGoal(m) + (reward ? ' · ' + t.reward + ' ' + t.outfitNames[reward.name] : ''))
+        return
+      }
+      data.title = data.title === m.id ? null : m.id
+      for (const child of grid.children)
+        child.setAttribute('aria-pressed', String(child === btn && !!data.title))
+      text('medal-hint', data.title ? t.wearing + ' · ' + label : t.remove)
+      persist()
+    }
+  }
+  updateScreen('album')
+}
+
+function wardrobe(page = Math.floor(data.outfit / pageSize)) {
+  pagination(page, outfits.length)
   data.newOutfit = false
   persist()
   text('title', t.wardrobe)
   text('stock', data.carrots)
-  text('cost', t.costumeHint)
+  text('cost', t.closetHint)
   find('grid').replaceChildren()
   for (const [id, item] of outfits.entries()) {
+    if (Math.floor(id / pageSize) !== page) continue
     const btn = document.createElement('button')
     const name = t.outfitNames[item.name]
-    const locked = data.carrots < item.cost
+    const locked = !unlocked(data, item)
     btn.classList.toggle('locked', locked)
     btn.setAttribute('aria-pressed', String(data.outfit === id))
     btn.setAttribute('aria-label', locked ? t.locked(name) : name)
@@ -254,8 +396,13 @@ function wardrobe() {
     find('grid').append(btn)
     btn.onclick = () => {
       sound.play('tap')
-      if (locked) text('cost', t.cost(name, item.cost - data.carrots))
-      else {
+      if (locked) {
+        if ('cost' in item) text('cost', t.cost(name, item.cost - data.carrots))
+        else {
+          const m = medals.find((m) => m.id === item.medal)!
+          text('cost', t.lockedBy + ' · ' + t.titles[m.id] + ' · ' + medalGoal(m))
+        }
+      } else {
         data.outfit = id
         wardrobe()
         text('cost', t.equipped(name))
@@ -274,8 +421,58 @@ function bind(id: string, fn: () => void) {
     fn()
   }
 }
+function dailyTick() {
+  if (mode !== 'home' && mode !== 'challenge') return
+  const now = new Date()
+  const day = dayKey(now)
+  const { goal } = dailyChallenge(day)
+  const best = data.daily[day] ?? 0
+  const cleared = best >= goal
+  find('daily').classList.toggle('complete', cleared)
+  if (mode !== 'challenge') return
+  if (dateShown !== day) {
+    dateShown = day
+    const landscape = panoramas[Math.floor(now.getTime() / 86400000) % panoramas.length]
+    find('daily-hero').style.backgroundImage = 'url("' + landscape.src + '")'
+    text('date', day + ' UTC')
+    find('daily-goal').querySelector('strong')!.textContent = goal + ' m'
+    find('daily-pb').querySelector('b')!.textContent = best + ' m'
+    const bar = find<HTMLProgressElement>('daily-meter')
+    bar.max = goal
+    bar.value = best
+    bar.setAttribute('aria-label', t.todayBest)
+    find('daily-copy').querySelector('span')!.textContent = cleared ? '✓ ' + t.claimed : t.dailyHint
+    text('gift', DAILY_GIFT)
+    find('daily-start').querySelector('span')!.textContent = cleared ? t.againDaily : t.ready
+  }
+  const seconds = 86400 - (now.getUTCHours() * 3600 + now.getUTCMinutes() * 60 + now.getUTCSeconds())
+  find('countdown').querySelector('time')!.textContent = [
+    Math.floor(seconds / 3600),
+    Math.floor(seconds / 60) % 60,
+    seconds % 60,
+  ]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(':')
+}
+window.setInterval(dailyTick, 1000)
+function beginDaily() {
+  start(undefined, dailyChallenge(dayKey()))
+}
+function retry() {
+  if (tracker.challenge && run) beginDaily()
+  else start(run?.practice)
+}
+bind('back-page', () => flip(-1))
+bind('next-page', () => flip(1))
+bind('badges', () => album())
+bind('daily', () => {
+  text('title', t.daily)
+  dateShown = ''
+  updateScreen('challenge')
+})
+bind('daily-start', beginDaily)
 bind('start', start)
-bind('again', () => (mode === 'pause' ? dismiss() : start(run?.practice)))
+bind('again', () => (mode === 'pause' ? dismiss() : retry()))
 bind('pause-game', () => {
   if (mode === 'play') results(false)
 })
@@ -383,6 +580,7 @@ function guideLanguage() {
 
 function applyLanguage() {
   t = messages[data.language]
+  wearTitle()
   guideLanguage()
   document.documentElement.lang = data.language
   document.title = t.pageTitle
@@ -403,6 +601,8 @@ function applyLanguage() {
     '.best': t.best,
     '.count': t.carrots,
     '#home': t.home,
+    '#back-page': t.pageBack,
+    '#next-page': t.pageNext,
     '#pause-game': t.pause,
   }
   for (const [selector, label] of Object.entries(labels)) {
@@ -474,7 +674,7 @@ window.addEventListener('keydown', (e) => {
   } else if (!e.repeat && (k === 'Enter' || k === 'Space')) {
     if (e.target instanceof HTMLButtonElement) return
     e.preventDefault()
-    if (mode === 'home' || (mode === 'end' && performance.now() - endAt > 300)) start(run?.practice)
+    if (mode === 'home' || (mode === 'end' && performance.now() - endAt > 300)) retry()
     else if (mode === 'pause') dismiss()
   } else if (!e.repeat && pauseKey.includes(k)) {
     if (mode === 'play') {
@@ -532,10 +732,7 @@ function frame(now: number) {
     }
     text('score', run.score)
     updatePowers(run)
-    if (!run.practice && run.score > data.best) {
-      data.best = run.score
-      text('best', data.best)
-    }
+    if (mode === 'play') syncProgress()
   }
   if (!popup.open) scene.draw(run, dt, data.outfit, t.perfect)
   requestAnimationFrame(frame)
