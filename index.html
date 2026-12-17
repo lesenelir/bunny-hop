@@ -80,6 +80,18 @@
             <circle cx="36" cy="33" r="3.1" fill="#fffdeb" stroke="none" />
           </g>
         </symbol>
+        <symbol id="map" viewBox="0 0 48 48">
+          <g stroke="#5b301b" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7">
+            <path d="M5 13L16 8L30 14L41 8L46 35L32 41L18 36L2 42Z" fill="#fff2af" />
+            <path d="M8 16L15 12L16 33L6 37Z" fill="#92ce61" stroke="none" />
+            <path d="M32 16L39 12L42 33L33 37Z" fill="#7cd6ea" stroke="none" />
+            <path d="M16 10L18 35M30 15L32 39" stroke="#a56127" stroke-width="1.7" />
+            <path d="M10 31Q14 22 20 27T33 24" stroke-dasharray="2 4" stroke-width="2.3" fill="none" />
+            <path d="M31 25C28 21 22 15 22 11A9 9 0 0 1 40 11C40 16 34 22 31 25Z" fill="#fa5536" />
+            <circle cx="31" cy="11" r="3.4" fill="#fff" stroke="none" />
+            <path d="M8 27L13 32M8 32L13 27" stroke="#ae391e" />
+          </g>
+        </symbol>
         <symbol id="globe" viewBox="0 0 32 32">
           <circle class="line" cx="16" cy="16" r="13" />
           <ellipse class="line" cx="16" cy="16" rx="6" ry="13" style="stroke-width: 2.4" />
@@ -163,12 +175,17 @@
         <button class="round corner closet" id="outfits">
           <svg><use href="#shirt" /></svg><span data-i18n="outfits"></span>
         </button>
+        <button class="round corner map" id="explore" aria-haspopup="dialog" aria-controls="popup">
+          <svg><use href="#map" /></svg><span data-i18n="worlds"></span>
+        </button>
         <button class="round corner help" id="rules">
           <svg><use href="#book" /></svg><span data-i18n="help"></span>
         </button>
       </section>
       <section id="playing" hidden>
         <div class="altitude"><span id="score">0</span><small>m</small></div>
+        <span id="practice" hidden></span>
+        <div id="powers"></div>
         <div id="message" role="status"></div>
         <div class="pad left-pad">
           <svg><use href="#left" /></svg>
@@ -219,27 +236,39 @@
           <p id="cost" role="status"></p>
         </section>
         <section id="guide" hidden>
-          <div class="how">
-            <canvas width="150" height="150"></canvas>
-            <div>
-              <strong data-i18n="move"></strong>
-              <p class="keyboard" data-i18n="keyboardHelp"></p>
-              <p class="touch" data-i18n="touchHelp"></p>
+          <div id="pages">
+            <button data-i18n="basics" aria-controls="basics" aria-pressed="true"></button>
+            <button data-i18n="items" aria-controls="items" aria-pressed="false"></button>
+            <button data-i18n="worlds" aria-controls="worlds" aria-pressed="false"></button>
+          </div>
+          <div id="basics">
+            <div class="how">
+              <canvas width="150" height="150"></canvas>
+              <div>
+                <strong data-i18n="move"></strong>
+                <p class="keyboard" data-i18n="keyboardHelp"></p>
+                <p class="touch" data-i18n="touchHelp"></p>
+              </div>
+            </div>
+            <div class="how">
+              <canvas width="150" height="150"></canvas>
+              <div>
+                <strong data-i18n="mushroom"></strong>
+                <p data-i18n="platforms"></p>
+              </div>
+            </div>
+            <div class="how">
+              <canvas width="150" height="150"></canvas>
+              <div>
+                <strong data-i18n="collect"></strong>
+                <p id="carrot-help"></p>
+              </div>
             </div>
           </div>
-          <div class="how">
-            <canvas width="150" height="150"></canvas>
-            <div>
-              <strong data-i18n="mushroom"></strong>
-              <p data-i18n="platforms"></p>
-            </div>
-          </div>
-          <div class="how">
-            <canvas width="150" height="150"></canvas>
-            <div>
-              <strong data-i18n="collect"></strong>
-              <p id="carrot-help"></p>
-            </div>
+          <div id="items" hidden></div>
+          <div id="worlds" hidden>
+            <p data-i18n="practiceHelp"></p>
+            <div id="atlas"></div>
           </div>
           <button class="primary" id="got-it" data-i18n="gotIt"></button>
         </section>

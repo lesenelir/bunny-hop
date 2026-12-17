@@ -27,3 +27,35 @@ Use case: illustration-story. A beautiful, polished full-bleed 16:9 panoramic la
 分别以上面同名横版场景为参考图生成竖屏插画。
 
 Use case: illustration-story. Recompose this exact background painting as a TALL VERTICAL portrait 9:19.5 edge-to-edge smartphone wallpaper for a platform game. Retain the exact atmosphere, colors, detailed hand-painted Japanese animation style, and recognizable landmarks from the input image, each near its original side edge but smaller and a little lower so the horizon is at 78% of the height. Show MORE SKY above. Preserve natural proportions, do not stretch anything. The upper 50% is almost entirely clear sky like the original, with just a few soft puffy clouds in the side edges. Preserve a completely open 58% middle width of the picture for gameplay with all landscape elements only along the extreme left and right and bottom edges. No typography, no characters, no objects in center, no interface or logos. Vertical tall scene, stunning quality, soft glowing highlights, crisp silhouettes.
+
+## v1.2 世界背景
+
+使用内置 image_gen 工具分别生成 5 幅横屏插画和 5 幅竖屏插画，按原始尺寸编码为 WebP。以下为完整提示词的组合方式。每张图取对应的构图提示词，添加一个空格，再接上世界提示词。
+
+### 横屏构图
+
+Use case: illustration-story. Full-bleed standalone background painting for Bunny Hop, an original charming endless vertical platform game. Wide 16:9 panoramic landscape. Rich, exquisite hand-painted cel-animation background art, vivid color design, luminous soft gouache brushwork, atmospheric depth, rounded appealing silhouettes. Peaceful, playful and magical, premium storybook quality. We are high in midair. Use a frame-within-a-frame composition: the left and right edges and the bottom 18 percent have beautiful detailed, iconic scenery, strongly asymmetric, with a tiny faraway landmark near the lower middle. The middle 55 percent is very empty sky with a serene unbroken color gradient, ready for gameplay. The mood should also be legible in a vertical center crop. No foreground jump platforms or UI elements, no letters, text, characters, borders, or watermarks. One seamless painting.
+
+### 竖屏构图
+
+Use case: illustration-story. Full-bleed standalone background painting for Bunny Hop, an original charming endless vertical platform game. Tall portrait 9:16 mobile phone wallpaper, an airy vertical composition. Rich, exquisite hand-painted cel-animation background art, vivid color design, luminous soft gouache brushwork, atmospheric depth, rounded appealing silhouettes. Peaceful, playful and magical, premium storybook quality. We are high in midair. Use a frame-within-a-frame composition: the left and right edges and the bottom 15 percent have beautiful detailed, iconic scenery, strongly asymmetric, with a tiny faraway landmark near the lower middle. The middle 55 percent is very empty sky with a serene unbroken color gradient, ready for gameplay. Concentrate scenic features along the outermost left and right edges, and keep the central column clear, even at the top. No foreground jump platforms or UI elements, no letters, text, characters, borders, or watermarks. One seamless painting.
+
+### src/art/frost.webp · src/art/frost-tall.webp
+
+The Ice Kingdom at dawn above a vast frozen cloud sea. Pale glacial mint horizon shifting to periwinkle blue at the top. Candy-coloured snowy mountain spires, crystalline ice, and snow-buried little fir trees on cliffs at the very edges. A fantastical whimsical royal ice castle with tall sapphire roofs, golden finials and warmly lit amber windows clings to a mountain on the far right. A few delicate snowflakes glinting in the clear cool air. Soft pink sunlight along the tops of snowy clouds.
+
+### src/art/grove.webp · src/art/grove-tall.webp
+
+The giant mushroom forest above the canopy, jade and turquoise mist fading to soft lime sunlight below. At the very edges frame with huge fantastical coral-red and honey mushrooms with creamy dots, luminous gills, curled hanging vines, soft emerald ferns, lush ancient tree branches, and a few tiny windows in a mushroom house. Far below across the bottom a sea of smaller mushrooms in soft mint haze. Fireflies and thin soft rays of sunshine. The serene middle of the canvas is open misty teal air with very little detail.
+
+### src/art/storm.webp · src/art/storm-tall.webp
+
+An evening electric storm high above a vast ocean of curling cumulonimbus clouds. Moody indigo upper sky melts into a luminous peach-pink horizon. Huge sculpted periwinkle and ink-blue storm clouds rise at far left and far right, their edges rim-lit with soft lavender and gold. A tiny traditional red-and-gold striped hot air balloon with a little wooden basket drifts far to one side among the clouds. Subtle silver fork of distant lightning near far left, dreamy and whimsical rather than scary. Leave clear sky in the middle for animation.
+
+### src/art/ruins.webp · src/art/ruins-tall.webp
+
+The Lost Sky Citadel, romantic ancient marble ruins floating high above the sunset clouds. Enormous ornate broken ivory arches, fluted columns and mossy hanging gardens with vines and violet flowers crop into the far left foreground. A distant weathered floating temple on a cliff with a narrow waterfall at far right. A few tiny drifting stones. Warm amber-orange and apricot sunset, blush gold billows at the very bottom, tiny distant cream towers on the horizon. Strong rim light and drifting sunbeams, heavenly view.
+
+### src/art/cosmos.webp · src/art/cosmos-tall.webp
+
+Star River, high in deep outer space, luminous ultramarine, royal purple and deep indigo with a delicate diagonal lavender and turquoise galactic nebula at the edges. A majestic large apricot ringed planet with atmospheric bands floats near the far upper right edge and a much smaller mint moon at far left. Soft fluffy violet nebula clouds hug the edges. Cozy star clusters and tiny twinkling specks, a couple of distant little asteroids. A crescent of a luminous blue planet with a soft cyan atmospheric rim just peeks over the bottom edge. The middle is calm, dark sapphire, very sparse.

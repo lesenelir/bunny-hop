@@ -1,6 +1,20 @@
-import { HEIGHT, REGION, SPEED, clamp, type Run, type Action, type Ledge } from './game'
+import {
+  HEIGHT,
+  REGION,
+  SPEED,
+  ZONES,
+  clamp,
+  solid,
+  capHeight,
+  ledgeWidth,
+  lightning,
+  type Run,
+  type Action,
+  type Ledge,
+} from './game'
 import { brush, carrot, mushroom, sparkle, type Pen } from './paint'
 import { rabbit } from './rabbit'
+import { surface, item, equipped } from './effects'
 import dayUrl from './art/bg.webp'
 import nightUrl from './art/night.webp'
 import duskUrl from './art/pink.webp'
@@ -9,13 +23,29 @@ import tallNight from './art/night-tall.webp'
 import tallDusk from './art/pink-tall.webp'
 import ledgeUrl from './art/platform.webp'
 
-const images = [dayUrl, duskUrl, nightUrl, tallDay, tallDusk, tallNight, ledgeUrl].map((src) => {
+import frost from './art/frost.webp'
+import frostTall from './art/frost-tall.webp'
+import grove from './art/grove.webp'
+import groveTall from './art/grove-tall.webp'
+import storm from './art/storm.webp'
+import stormTall from './art/storm-tall.webp'
+import ruins from './art/ruins.webp'
+import ruinsTall from './art/ruins-tall.webp'
+import cosmos from './art/cosmos.webp'
+import cosmosTall from './art/cosmos-tall.webp'
+
+function image(src: string) {
   const img = new Image()
   img.src = src
   return img
-})
-const islands = images[6]
-export const ready = Promise.all(images.map((img) => img.decode()))
+}
+export const panoramas = [dayUrl, duskUrl, nightUrl, frost, grove, storm, ruins, cosmos].map(image)
+const portrait = [tallDay, tallDusk, tallNight, frostTall, groveTall, stormTall, ruinsTall, cosmosTall].map(
+  image,
+)
+const islands = image(ledgeUrl)
+// Only the home scene blocks the first frame. Remaining art loads in parallel.
+export const ready = Promise.all([panoramas[0], portrait[0], islands].map((img) => img.decode()))
 const { sin, cos, PI } = Math
 const tau = 2 * PI
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -79,17 +109,29 @@ function wing(c: Pen, x: number, y: number, dir: number, t: number) {
   c.restore()
 }
 
-function ledge(c: Pen, p: Ledge, t: number, clock: number) {
-  const { x, w, variant } = p,
+function ledge(c: Pen, p: Ledge, t: number, clock: number, screenY: number) {
+  const { x, variant } = p,
+    w = ledgeWidth(p, clock),
     y = -p.y
   const dt = clock - p.hit
   const hit = dt < 0.28 ? sin((dt * PI) / 0.28) * Math.exp(-dt * 6) : 0
   if (p.broken) return
   c.save()
-  if (p.kind === 'moving') {
+  if (!solid(p, clock)) c.globalAlpha *= 0.2
+  if (p.kind === 'moving' && p.world !== 'cosmos') {
     for (const d of [-1, 1]) wing(c, x + (w * 0.5 - 4) * d, y + 7, d, t)
   }
-  platform(c, x, y, w, variant, hit)
+  if (!['frost', 'ruins', 'cosmos'].includes(p.world) && p.kind !== 'cloud')
+    platform(c, x, y, w, variant, hit)
+  if (p.world !== 'valley') surface(c, p, w, y + hit * 6, t, clock)
+  // Fade collectibles in below the HUD, before they enter jumping range.
+  const itemOpacity = clamp((screenY - 54 / HEIGHT - 0.055) * 12, 0, 1)
+  if (p.power || p.star) {
+    c.save()
+    c.globalAlpha *= itemOpacity
+    item(c, p, y, t)
+    c.restore()
+  }
   if (p.kind === 'brittle') {
     const { path } = brush(c)
     c.save()
@@ -103,10 +145,11 @@ function ledge(c: Pen, p: Ledge, t: number, clock: number) {
     c.save()
     c.translate(x, y + 5 + hit * 5)
     c.scale(1 + hit * 0.22, 1 - hit * 0.5)
-    mushroom(c, 0, 0, 54)
+    mushroom(c, 0, 0, p.world === 'grove' ? 77 : 54)
     c.restore()
   }
   if (p.carrot) {
+    c.globalAlpha *= itemOpacity
     const cy = y - 52 + 4 * sin(t * 3 + p.phase)
     carrot(c, x, cy, 39, 0.57 + sin(t * 3) * 0.11)
     sparkle(c, x + 19, cy - 13, 3 + sin(t * 5 + p.phase) * 2, '#fffbd6')
@@ -114,10 +157,58 @@ function ledge(c: Pen, p: Ledge, t: number, clock: number) {
   c.restore()
 }
 
-function drift(c: Pen, w: number, h: number, t: number, scroll: number, zone: number) {
+function drift(c: Pen, w: number, h: number, t: number, scroll: number, zone: number, clock: number) {
+  const world = ZONES[zone]
+  const gust = sin(t * 0.94) * sin(t * 0.63)
+  if (world === 'storm' && !reduced && lightning(clock)) {
+    const flash = 1 - (clock % 5.5) / 1.1
+    c.save()
+    c.globalAlpha = flash * 0.75
+    c.translate(w * (Math.floor(clock / 5.5) % 2 ? 0.88 : 0.13), 0)
+    c.scale(h / 810, h / 810)
+    const { path } = brush(c)
+    const bolt = 'M10 -20L-15 77L-6 83L-44 143L-8 125L-16 157L15 149L-22 242L0 234L-32 315'
+    path(bolt, '', 13, '#8e9cff6f')
+    path(bolt, '', 3.4, '#fffbea')
+    path('M-44 143L-63 169L-80 173L-120 235 M-15 77L29 88L55 118', '', 1.6, '#edffff')
+    c.restore()
+  }
   const { path, oval } = brush(c)
   for (const [i, v] of field.entries()) {
     const depth = 0.24 + v.k * 0.76
+    if (world === 'frost' || world === 'storm') {
+      const snow = world === 'frost'
+      const speed = snow ? 0.15 : 0.98
+      const y = h * frac(v.y + t * speed * depth + scroll * depth * 0.0006)
+      const x = w * frac(v.x - t * depth * 0.023) + (snow ? 27 * gust * depth : (h / 2 - y) * 0.27)
+      c.save()
+      c.globalAlpha = 0.24 + 0.62 * v.k
+      c.translate((x + w) % w, y)
+      if (snow) {
+        oval(0, 0, 3.7 * depth, 3.7 * depth, '#fff')
+        if (i % 9 === 0) sparkle(c, 0, 0, 6 * depth)
+      } else {
+        c.rotate(0.27)
+        oval(0, 0, depth, 18 * depth, '#d5edffe0')
+      }
+      c.restore()
+      continue
+    }
+    if ((world === 'cosmos' || world === 'aurora') && i % 18 === 0 && !reduced) {
+      const f = frac(t * 0.28 + v.a)
+      if (f < 0.29) {
+        c.save()
+        c.globalAlpha = sin((f / 0.29) * PI)
+        c.translate(w * (v.x + 0.22 - f * 1.46), h * (v.y * 0.55 + f))
+        c.rotate(-0.63)
+        const trail = c.createLinearGradient(0, 0, 132, 0)
+        trail.addColorStop(0, '#fffde7')
+        trail.addColorStop(1, '#9bfeff00')
+        path('M0 -2L140 0L0 2Z', trail)
+        sparkle(c, 0, 0, 8)
+        c.restore()
+      }
+    }
     const x = w * frac(v.x + t * 0.011 * depth) + sin(v.a + t * 0.62) * 11
     const y = h * frac(v.y + scroll * depth * 0.0006 + t * 0.031 * depth) + sin(v.a + t * 0.87) * 19
     const pulse = sin(v.a * 3 + t * 2)
@@ -125,8 +216,15 @@ function drift(c: Pen, w: number, h: number, t: number, scroll: number, zone: nu
     c.translate(x, y)
     const size = depth * Math.min(1.3, h / 850)
     c.scale(size, size)
-    if (i % 4 === 0 && zone !== 2) {
+    if (world === 'grove') {
+      c.translate(16 * sin(t + v.a), 28 * cos(t + v.a))
+      c.globalAlpha = (pulse + 1) * 0.44
+      oval(0, 0, 10, 10, '#daff7336')
+      oval(0, 0, 4, 4, '#fff786')
+      oval(0, 0, 2, 2, '#fffefb')
+    } else if (i % 4 === 0 && (zone === 0 || zone === 1)) {
       c.globalAlpha = 0.4 + depth * 0.5
+      c.translate(gust * 33, 0)
       c.rotate(v.a + t * 1.29)
       c.scale(0.34 + 0.66 * Math.abs(cos(v.a + t * 1.5)), 1)
       path('M0 -11 Q11 2 0 11 Q-10 3 0 -11', zone === 0 ? '#a3d92c' : '#ffadd4')
@@ -143,10 +241,8 @@ function drift(c: Pen, w: number, h: number, t: number, scroll: number, zone: nu
 
 // A slowly rising foreground, keeping the horizon and the painted islands in frame.
 function landscape(c: Pen, w: number, h: number, t: number, run: Run | null) {
-  const progress = run ? run.peak / (REGION * 10) : 0
-  const zone = Math.floor(progress) % 3
-  const prev = (zone + 2) % 3
-  const mix = progress < 1 ? 1 : clamp(frac(progress) * 6, 0, 1)
+  const zone = run?.zone ?? 0
+  const mix = !run || !zone || run.practice ? 1 : clamp((run.peak / (REGION * 10) - zone) * 6, 0, 1)
   const scroll = run ? run.bottom + 134 : 0
   const dx = (run ? (-run.x / run.width) * 0.035 : 0) + (reduced ? 0 : 0.0025 * sin(t * 0.45))
   const dy = run ? 0.068 * (1 - Math.exp(-scroll * 0.0012)) : 0
@@ -156,16 +252,17 @@ function landscape(c: Pen, w: number, h: number, t: number, run: Run | null) {
   const sh = tall ? Math.max(h * 1.09, w * 1.95) : Math.max(h * 1.075, w / 2.18)
   const top = tall ? h - sh + (dy + 0.014) * h : (h - sh) * 0.49 + (dy - 0.035) * h
   const left = (w - sw) * 0.5 + dx * w
-  const draw = (i: number) => c.drawImage(images[tall ? i + 3 : i], left, top, sw, sh)
-  if (mix < 1) draw(prev)
+  const art = tall ? portrait : panoramas
+  const draw = (i: number) => c.drawImage(art[i].naturalWidth ? art[i] : art[0], left, top, sw, sh)
+  if (mix < 1) draw(zone - 1)
   c.globalAlpha = mix
   draw(zone)
   c.globalAlpha = 1
   if (run) {
-    c.fillStyle = zone === 2 ? '#0e295120' : '#d2faff25'
+    c.fillStyle = zone === 2 || zone === 5 || zone === 7 ? '#0e295120' : '#d2faff25'
     c.fillRect(0, 0, w, h)
   }
-  drift(c, w, h, t, scroll, zone)
+  drift(c, w, h, t, scroll, zone, run?.time ?? 0)
 }
 
 function menuScene(c: Pen, w: number, h: number, t: number, outfit: number, joy: number) {
@@ -268,8 +365,8 @@ function flagPlacement(run: Run, left: number, right: number): Flag {
         const dy = y - p.y
         // Prioritize keeping the landing surface clear, then the collectibles.
         overlap += Math.max(0, p.w / 2 - dx) * Math.max(0, 46 - Math.abs(dy + 10))
-        if (p.carrot || p.kind === 'spring') {
-          const top = p.carrot ? 52 : 19
+        if (p.carrot || p.power || p.star || p.kind === 'spring') {
+          const top = p.kind === 'spring' ? 19 : 52
           overlap += Math.max(0, 23 - dx) * Math.max(0, 45 - Math.abs(dy - top))
         }
       }
@@ -360,6 +457,8 @@ export class Scene {
   private clock = 0
   private joy = 0
   private shake = 0
+  private rings: { x: number; y: number; start: number; color: string }[] = []
+  private pulls: { x: number; y: number; start: number }[] = []
   private combo?: { x: number; y: number; count: number; start: number; bonus: boolean }
   private recordTime?: number
   private flag?: Flag
@@ -383,25 +482,44 @@ export class Scene {
   }
   reset() {
     this.parts = []
+    this.rings = []
+    this.pulls = []
     this.shake = 0
     this.combo = undefined
     this.recordTime = undefined
     this.flag = undefined
   }
-  fx(event: Action, x: number, y: number, streak: number) {
+  fx(event: Action, x: number, y: number, streak: number, magnet: boolean) {
     const r = Math.random
     if (event === 'fall' || event === 'zone') return
     if (event === 'record') {
       this.recordTime = this.clock
       return
     }
-    if (streak > 1 && (event === 'bounce' || event === 'spring' || event === 'break')) {
+    const landed = event === 'bounce' || event === 'spring' || event === 'break' || event === 'gust'
+    if (!reduced && event === 'carrot' && magnet) this.pulls.push({ x, y, start: this.clock })
+    if (!reduced && ((streak && landed) || event === 'warp' || event === 'rescue')) {
+      this.rings.push({
+        x,
+        y,
+        start: this.clock,
+        color: event === 'rescue' ? '#77faff' : event === 'warp' ? '#c8a5ff' : '#ffed65',
+      })
+    }
+    if (streak > 1 && landed) {
       this.combo = { x, y, count: streak, start: this.clock, bonus: false }
     }
     if (event === 'bonus' && this.combo) this.combo.bonus = true
-    const burst = event === 'boost' || event === 'spring'
+    const burst =
+      event === 'boost' || event === 'spring' || event === 'rescue' || event === 'warp' || event === 'gust'
     if (burst && !reduced) this.shake = 5
-    const reward = event === 'bonus'
+    const reward =
+      event === 'bonus' ||
+      event === 'star' ||
+      event === 'magnet' ||
+      event === 'shield' ||
+      event === 'balloon' ||
+      event === 'jetpack'
     const n = reduced ? 3 : burst ? 24 : reward ? 18 : event === 'carrot' ? 12 : 9
     for (let i = 0; i < n; i++) {
       const side = i % 2 ? 1 : -1
@@ -489,15 +607,16 @@ export class Scene {
       const screenY = (run.bottom + HEIGHT - p.y) / HEIGHT
       if (screenY < -0.05 || screenY > 1.12) continue
       c.globalAlpha = clamp((screenY - 0.02) * 7, 0.08, 1)
-      ledge(c, p, t, run.time)
+      ledge(c, p, reduced ? 0 : t, run.time, screenY)
       c.globalAlpha = 1
       const d = y - p.y
-      if (d > 0 && d < 155 && !p.broken && Math.abs(p.x - x) < p.w * 0.49) {
+      if (d > 0 && d < 155 && solid(p, run.time) && Math.abs(p.x - x) < ledgeWidth(p, run.time) * 0.49) {
         c.globalAlpha = 1 - d / 155
         oval(x, -p.y + 1, 19 - d * 0.06, 3.5, '#5e27146b')
         // Golden landing shadow when the descending feet line up for a perfect hit.
         if (vy < 0 && run.isPerfectLanding(p)) {
-          const surface = p.kind === 'spring' && d >= 29 ? p.y + 29 : p.y
+          const cap = capHeight(p)
+          const surface = d >= cap ? p.y + cap : p.y
           oval(x, -surface, 18 - d * 0.045, 3.6, '#ffea3d', 1.7, '#fffcd8')
         }
         c.globalAlpha = 1
@@ -524,6 +643,32 @@ export class Scene {
       }
       c.restore()
     }
+    if (this.rings.length)
+      this.rings = this.rings.filter((r) => {
+        const f = (t - r.start) / 0.4
+        if (f >= 1) return false
+        c.save()
+        c.globalAlpha = (1 - f) * 0.9
+        const size = 16 + 72 * Math.sqrt(f)
+        oval(r.x, -r.y, size, size * 0.205, '', 5 * (1 - f), r.color)
+        oval(r.x, -r.y, size * 0.79, size * 0.16, '', 2 * (1 - f), '#fff')
+        c.restore()
+        return true
+      })
+    if (this.pulls.length)
+      this.pulls = this.pulls.filter((p) => {
+        const f = (t - p.start) / 0.26
+        if (f >= 1) return false
+        carrot(
+          c,
+          p.x + (x - p.x) * f,
+          -p.y + (p.y - y - 33) * f - 35 * sin(f * PI),
+          34 * (1 - f * 0.6),
+          f * 5,
+        )
+        return true
+      })
+    if (run.magnet || run.shield || run.flight) equipped(c, run, reduced ? 0 : t)
     for (const p of this.parts) {
       p.age += dt
       if (p.age > p.life) continue
@@ -589,7 +734,7 @@ export class Scene {
       run.face,
       squash,
       (vx / SPEED) * run.face,
-      run.boost || run.spring,
+      run.boost || run.spring || !!run.flight,
       vy < -910,
     )
     c.restore()

@@ -49,6 +49,19 @@ export class Effects {
       src.stop(t + duration)
     }
     switch (event) {
+      case 'magnet':
+      case 'shield':
+      case 'balloon':
+      case 'jetpack':
+        air(2600, 0.32, 0.11)
+        pop(360, 1500, 0.24, 0.1)
+        break
+      case 'rescue':
+      case 'gust':
+      case 'warp':
+        air(1750, 0.6, 0.28)
+        pop(95, 425, 0.3, 0.09)
+        break
       case 'tap':
         pop(620, 240, 0.09, 0.13)
         break

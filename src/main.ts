@@ -1,7 +1,20 @@
 import { defaultLanguage, languages, isLanguage, messages, type Language } from './i18n'
-import { CHARGE, COMBO_STEP, HEIGHT, Run, STEP, ZONES, type Action } from './game'
+import {
+  CHARGE,
+  COMBO_STEP,
+  HEIGHT,
+  Run,
+  STEP,
+  REGION,
+  ZONES,
+  POWERS,
+  DURATION,
+  type Zone,
+  type Action,
+} from './game'
 import { Effects } from './audio'
-import { ready, Scene } from './scene'
+import { ready, Scene, panoramas } from './scene'
+import { powerIcon } from './effects'
 import { outfits, rabbit } from './rabbit'
 import { carrot, mushroom } from './paint'
 
@@ -121,7 +134,7 @@ function updateScreen(next: Mode) {
   last = performance.now()
   elapsed = 0
 }
-function start() {
+function start(practice?: Zone) {
   sound.unlock()
   sound.play('bounce')
   startStock = data.carrots
@@ -131,20 +144,27 @@ function start() {
     handleAction,
     Math.random,
     data.best,
+    practice,
   )
+  find('practice').hidden = !practice
+  text('practice', t.practice)
   text('score', 0)
+  updatePowers(run)
   cancelAnimationFrame(notice)
   find('message').classList.remove('show')
   updateScreen('play')
+  if (practice) say(t.zones[practice])
 }
 function handleAction(action: Action, x: number, y: number) {
   if (!run) return
   sound.play(action)
-  scene.fx(action, x, y, run.streak)
+  scene.fx(action, x, y, run.streak, run.magnet)
   if (action === 'carrot' || action === 'bonus') {
-    data.carrots++
-    if (outfits.some((o) => o.cost === data.carrots)) data.newOutfit = true
-    persist()
+    if (!run.practice) {
+      data.carrots++
+      if (outfits.some((o) => o.cost === data.carrots)) data.newOutfit = true
+      persist()
+    }
     counters()
     const count = find('count')
     count.animate([{ scale: 1 }, { scale: 1.5, offset: 0.3, color: '#ec6217' }, { scale: 1 }], {
@@ -157,6 +177,11 @@ function handleAction(action: Action, x: number, y: number) {
     say(t.record)
   } else if (action === 'zone') say(t.zones[ZONES[run.zone]])
   else if (action === 'boost') say(t.dash)
+  else if (action === 'rescue') say(t.rescued)
+  else if (action === 'warp') say(t.warp)
+  else if (action === 'star') say(t.star)
+  else if (action === 'magnet' || action === 'shield' || action === 'jetpack' || action === 'balloon')
+    say(t.powers[action])
   else if (action === 'fall') {
     endAt = performance.now()
     results(true)
@@ -164,17 +189,20 @@ function handleAction(action: Action, x: number, y: number) {
 }
 function results(ended: boolean) {
   if (!run) return
-  data.best = Math.max(data.best, run.score)
+  if (!run.practice) data.best = Math.max(data.best, run.score)
   persist()
   renderSummary(ended)
   updateScreen(ended ? 'end' : 'pause')
 }
 function renderSummary(ended: boolean) {
   if (!run) return
-  const record = ended && run.score > run.previousBest
+  const record = !run.practice && ended && run.score > run.previousBest
   text('title', !ended ? t.paused : record ? t.record : t.gameOver)
   text('final-score', run.score)
-  text('final-best', data.best + ' m')
+  text('final-best', run.practice ? t.practice : data.best + ' m')
+  find('practice').hidden = !run.practice
+  text('practice', t.practice)
+  find('summary').classList.toggle('training', !!run.practice)
   text('collected', '+' + run.carrots)
   find('combo-stats').hidden = run.bestStreak < 2
   text('best-combo', t.bestCombo + ' × ' + run.bestStreak)
@@ -247,7 +275,7 @@ function bind(id: string, fn: () => void) {
   }
 }
 bind('start', start)
-bind('again', () => (mode === 'pause' ? dismiss() : start()))
+bind('again', () => (mode === 'pause' ? dismiss() : start(run?.practice)))
 bind('pause-game', () => {
   if (mode === 'play') results(false)
 })
@@ -274,8 +302,88 @@ function fullscreenLabel() {
 }
 document.addEventListener('fullscreenchange', fullscreenLabel)
 
+// The guide and live status row share the same artwork as in-world pickups.
+const powerBadges = POWERS.map((power) => {
+  const badge = document.createElement('div')
+  const icon = document.createElement('canvas')
+  icon.width = icon.height = 128
+  powerIcon(icon.getContext('2d')!, power, 64, 64, 114)
+  badge.append(icon)
+  find('powers').append(badge)
+  const row = document.createElement('div')
+  row.className = 'how'
+  const copy = document.createElement('div')
+  copy.append(document.createElement('strong'), document.createElement('p'))
+  const art = icon.cloneNode() as HTMLCanvasElement
+  art.getContext('2d')!.drawImage(icon, 0, 0)
+  row.append(art, copy)
+  find('items').append(row)
+  return { power, badge, copy }
+})
+function updatePowers(active: Run) {
+  for (const { power, badge } of powerBadges) {
+    const remaining =
+      power === 'shield'
+        ? Number(active.shield)
+        : power === 'magnet'
+          ? (active.magnetUntil - active.time) / DURATION.magnet
+          : active.flight === power
+            ? (active.flightUntil - active.time) / DURATION[power]
+            : 0
+    const hidden = remaining <= 0
+    if (badge.hidden !== hidden) badge.hidden = hidden
+    if (!hidden && power !== 'shield') badge.style.setProperty('--time', remaining + 'turn')
+  }
+}
+
+function showGuide(section: string) {
+  for (const button of find('pages').querySelectorAll('button')) {
+    const id = button.getAttribute('aria-controls')!
+    button.setAttribute('aria-pressed', String(section === id))
+    find(id).hidden = section !== id
+  }
+}
+for (const b of find('pages').querySelectorAll('button')) {
+  b.onclick = () => {
+    sound.play('tap')
+    showGuide(b.getAttribute('aria-controls')!)
+  }
+}
+
+function guideLanguage() {
+  for (const { power, badge, copy } of powerBadges) {
+    copy.querySelector('strong')!.textContent = t.powers[power]
+    copy.querySelector('p')!.textContent = t.powerHelp[power]
+    badge.setAttribute('role', 'img')
+    badge.setAttribute('aria-label', t.powers[power])
+  }
+  const atlas = find('atlas')
+  atlas.replaceChildren()
+  for (const [i, world] of ZONES.entries()) {
+    const card = document.createElement('button')
+    const thumbnail = document.createElement('img')
+    thumbnail.src = panoramas[i].src
+    thumbnail.alt = ''
+    thumbnail.draggable = false
+    const heading = document.createElement('strong')
+    heading.textContent = t.zones[world]
+    const description = document.createElement('span')
+    description.textContent = t.zoneTips[world]
+    const meters = document.createElement('b')
+    meters.textContent = i * REGION + ' m'
+    card.setAttribute(
+      'aria-label',
+      t.practice + ' · ' + t.zones[world] + ', ' + meters.textContent + ', ' + description.textContent,
+    )
+    card.append(thumbnail, heading, description, meters)
+    card.onclick = () => start(world)
+    atlas.append(card)
+  }
+}
+
 function applyLanguage() {
   t = messages[data.language]
+  guideLanguage()
   document.documentElement.lang = data.language
   document.title = t.pageTitle
   document.querySelector<HTMLMetaElement>('meta[name=description]')!.content = t.description
@@ -340,10 +448,13 @@ bind('dismiss', dismiss)
 bind('got-it', dismiss)
 bind('outfits', wardrobe)
 bind('pet', () => scene.cheer())
-bind('rules', () => {
+function guide(page: 'basics' | 'worlds') {
+  showGuide(page)
   text('title', t.guide)
   updateScreen('guide')
-})
+}
+bind('rules', () => guide('basics'))
+bind('explore', () => guide('worlds'))
 popup.addEventListener('cancel', (e) => {
   e.preventDefault()
   dismiss()
@@ -363,7 +474,7 @@ window.addEventListener('keydown', (e) => {
   } else if (!e.repeat && (k === 'Enter' || k === 'Space')) {
     if (e.target instanceof HTMLButtonElement) return
     e.preventDefault()
-    if (mode === 'home' || (mode === 'end' && performance.now() - endAt > 300)) start()
+    if (mode === 'home' || (mode === 'end' && performance.now() - endAt > 300)) start(run?.practice)
     else if (mode === 'pause') dismiss()
   } else if (!e.repeat && pauseKey.includes(k)) {
     if (mode === 'play') {
@@ -420,7 +531,8 @@ function frame(now: number) {
       run.step(direction)
     }
     text('score', run.score)
-    if (run.score > data.best) {
+    updatePowers(run)
+    if (!run.practice && run.score > data.best) {
       data.best = run.score
       text('best', data.best)
     }
@@ -434,7 +546,7 @@ async function init() {
   document
     .querySelectorAll<HTMLCanvasElement>('.veggie')
     .forEach((el) => carrot(el.getContext('2d')!, 66, 66, 126, 0.86))
-  const [ex1, ex2, ex3] = document.querySelectorAll<HTMLCanvasElement>('.how canvas')
+  const [ex1, ex2, ex3] = document.querySelectorAll<HTMLCanvasElement>('#basics canvas')
   rabbit(ex1.getContext('2d')!, 85, 138, 128, 0.45, 0)
   mushroom(ex2.getContext('2d')!, 75, 127, 132)
   carrot(ex3.getContext('2d')!, 75, 75, 137, 0.56)
