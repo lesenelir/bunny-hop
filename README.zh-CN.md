@@ -50,3 +50,7 @@ pnpm dev
 - `pnpm build` 重新生成可独立分发的 `dist/index.html`。
 
 [src/game.ts](src/game.ts) 负责物理和平台生成。[src/scene.ts](src/scene.ts) 负责镜头、场景和粒子。[src/rabbit.ts](src/rabbit.ts) 绘制角色和装扮。插画及其生成提示词见 [ART.md](ART.md)。
+
+## 许可证
+
+[MIT](LICENSE)

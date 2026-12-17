@@ -48,3 +48,7 @@ pnpm dev
 - `pnpm build` regenerates the standalone `dist/index.html`.
 
 [src/game.ts](src/game.ts) handles physics and platform generation. [src/scene.ts](src/scene.ts) handles the camera, scenery and particles. [src/rabbit.ts](src/rabbit.ts) draws the bunny and its outfits. See [ART.md](ART.md) for the artwork and the prompts used to generate it.
+
+## License
+
+[MIT](LICENSE)
